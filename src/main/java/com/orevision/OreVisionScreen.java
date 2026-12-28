@@ -12,7 +12,7 @@ public class OreVisionScreen extends Screen {
     @Override
     protected void init() {
         int x = width / 2 - 100;
-        int y = height / 2 - 72;
+        int y = height / 2 - 82;
         addRenderableWidget(Button.builder(xrayLabel(), b -> {
             OreVisionConfig.xrayEnabled = !OreVisionConfig.xrayEnabled;
             OreVisionConfig.save(); b.setMessage(xrayLabel());
@@ -29,8 +29,11 @@ public class OreVisionScreen extends Screen {
             OreVisionConfig.outlineWidth = OreVisionConfig.outlineWidth % 5 + 1;
             OreVisionConfig.save(); b.setMessage(widthLabel());
         }).bounds(x, y + 75, 200, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Настройки руд..."), b -> {
+            if (minecraft != null) minecraft.setScreen(new OreVisionOresScreen(this));
+        }).bounds(x, y + 100, 200, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose())
-            .bounds(x, y + 105, 200, 20).build());
+            .bounds(x, y + 130, 200, 20).build());
     }
     private Component xrayLabel() { return Component.literal("X-Ray (Mouse 5): " + (OreVisionConfig.xrayEnabled ? "ON" : "OFF")); }
     private Component playersLabel() { return Component.literal("ESP игроков (Mouse 4): " + (OreVisionConfig.playersEnabled ? "ON" : "OFF")); }
@@ -39,7 +42,7 @@ public class OreVisionScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mx, int my, float partialTick) {
         renderBackground(g, mx, my, partialTick);
-        g.drawCenteredString(font, title, width / 2, height / 2 - 100, 0xFFFFFF);
+        g.drawCenteredString(font, title, width / 2, height / 2 - 110, 0xFFFFFF);
         super.render(g, mx, my, partialTick);
     }
     @Override
