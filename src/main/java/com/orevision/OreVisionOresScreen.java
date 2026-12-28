@@ -47,7 +47,7 @@ public class OreVisionOresScreen extends Screen {
                 b.setMessage(colorLabel(index));
             }).bounds(x + 115, y, 40, 20).build());
         }
-        addRenderableWidget(Button.builder(Component.literal("Назад"), b -> {
+        addRenderableWidget(Button.builder(Component.literal("← Назад"), b -> {
             if (minecraft != null) minecraft.setScreen(parent);
         }).bounds(width / 2 - 100, top + 5 * 23 + 7, 200, 20).build());
     }
@@ -59,7 +59,13 @@ public class OreVisionOresScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mx, int my, float partialTick) {
         renderBackground(g, mx, my, partialTick);
-        g.drawCenteredString(font, title, width / 2, height / 2 - 105, 0xFFFFFF);
+        int panelX = width / 2 - 170;
+        int panelY = height / 2 - 130;
+        g.fill(panelX, panelY, panelX + 340, panelY + 290, 0xE8101725);
+        g.fill(panelX, panelY, panelX + 340, panelY + 3, 0xFF39C5FF);
+        g.drawCenteredString(font, title, width / 2, panelY + 12, 0xFFFFFFFF);
+        g.drawCenteredString(font, Component.literal("ВЫБЕРИ РУДЫ И ИХ ЦВЕТ"), width / 2, panelY + 29, 0xFF9CB4CC);
+        g.fill(panelX + 12, panelY + 44, panelX + 328, panelY + 45, 0xFF34465F);
         super.render(g, mx, my, partialTick);
     }
     @Override
