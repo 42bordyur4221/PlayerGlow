@@ -144,7 +144,7 @@ public final class OreVisionRenderer {
                 if (direction.lengthSqr() < 1.0E-5) continue;
                 Vec3 side = direction.cross(view).normalize().scale(0.0035);
                 if (side.lengthSqr() < 1.0E-6) {
-                    side = direction.cross(new Vec3(0.0, 1.0, 0.0)).normalize().scale(0.025);
+                    side = direction.cross(new Vec3(0.0, 1.0, 0.0)).normalize().scale(0.004);
                 }
                 if (side.lengthSqr() < 1.0E-6) continue;
 
