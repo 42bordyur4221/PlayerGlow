@@ -27,6 +27,7 @@ public class OreVisionClient {
         event.register(OPEN_MENU);
         event.register(TOGGLE_XRAY);
         event.register(TOGGLE_ESP);
+        OreVisionModuleManager.registerDefaults();
     }
 
     @EventBusSubscriber(modid = OreVision.MOD_ID, value = Dist.CLIENT)
@@ -39,12 +40,10 @@ public class OreVisionClient {
             }
             if (mc.player == null || mc.screen != null) return;
             while (TOGGLE_XRAY.consumeClick()) {
-                OreVisionConfig.xrayEnabled = !OreVisionConfig.xrayEnabled;
-                OreVisionConfig.save();
+                OreVisionModuleManager.toggle("xray");
             }
             while (TOGGLE_ESP.consumeClick()) {
-                OreVisionConfig.playersEnabled = !OreVisionConfig.playersEnabled;
-                OreVisionConfig.save();
+                OreVisionModuleManager.toggle("player_esp");
             }
         }
     }
