@@ -105,7 +105,7 @@ public class OreVisionScreen extends Screen {
         }
 
         drawControl(g, x + 306, y + 230, 96, 23, "Закрыть", mx, my, false, false);
-        super.render(g, mx, my, partialTick);
+        // No vanilla widgets: keep the custom interface crisp above the blurred backdrop.
     }
 
     @Override
