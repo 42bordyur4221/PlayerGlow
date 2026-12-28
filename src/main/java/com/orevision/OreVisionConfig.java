@@ -13,6 +13,7 @@ public final class OreVisionConfig {
     public static boolean xrayEnabled = false;
     public static boolean playersEnabled = false;
     public static boolean mobsEnabled = false;
+    public static boolean tracersEnabled = false;
     public static int outlineWidth = 2;
     public static int oreRange = 32;
     public static int espRange = 48;
@@ -47,6 +48,7 @@ public final class OreVisionConfig {
             xrayEnabled = Boolean.parseBoolean(p.getProperty("xray.enabled", "false"));
             playersEnabled = Boolean.parseBoolean(p.getProperty("players.enabled", "false"));
             mobsEnabled = Boolean.parseBoolean(p.getProperty("mobs.enabled", "false"));
+            tracersEnabled = Boolean.parseBoolean(p.getProperty("tracers.enabled", "false"));
             outlineWidth = Math.max(1, Math.min(5, Integer.parseInt(p.getProperty("outline.width", "2"))));
             oreRange = clampRange(Integer.parseInt(p.getProperty("ore.range", "32")));
             espRange = clampEspRange(Integer.parseInt(p.getProperty("esp.range", "48")));
@@ -81,6 +83,7 @@ public final class OreVisionConfig {
         p.setProperty("xray.enabled", Boolean.toString(xrayEnabled));
         p.setProperty("players.enabled", Boolean.toString(playersEnabled));
         p.setProperty("mobs.enabled", Boolean.toString(mobsEnabled));
+        p.setProperty("tracers.enabled", Boolean.toString(tracersEnabled));
         p.setProperty("outline.width", Integer.toString(outlineWidth));
         p.setProperty("ore.range", Integer.toString(oreRange));
         p.setProperty("esp.range", Integer.toString(espRange));
