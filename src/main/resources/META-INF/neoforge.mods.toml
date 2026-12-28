@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+
+[[mods]]
+modId="orevision"
+version="1.0.0"
+displayName="OreVision"
+authors="42bordyur4221"
+description='''
+OreVision — X-Ray и ESP для Minecraft.
+'''
+
+[[dependencies.orevision]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.orevision]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.22)"
+ordering="NONE"
+side="BOTH"
