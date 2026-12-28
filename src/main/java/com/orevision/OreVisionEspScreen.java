@@ -14,14 +14,14 @@ public class OreVisionEspScreen extends Screen {
     };
 
     public OreVisionEspScreen(Screen parent) {
-        super(Component.literal("OreVision — ESP 2.0"));
+        super(Component.literal("OreVision — ESP 3.0"));
         this.parent = parent;
     }
 
     @Override
     protected void init() {
         int x = width / 2 - 100;
-        int y = height / 2 - 65;
+        int y = Math.max(8, height / 2 - 110);
 
         addRenderableWidget(Button.builder(rangeLabel(), b -> {
             int current = 0;
@@ -37,29 +37,66 @@ public class OreVisionEspScreen extends Screen {
             OreVisionConfig.espShowNames = !OreVisionConfig.espShowNames;
             OreVisionConfig.save();
             b.setMessage(namesLabel());
-        }).bounds(x, y + 25, 200, 20).build());
+        }).bounds(x, y + 23, 200, 20).build());
 
         addRenderableWidget(Button.builder(distanceLabel(), b -> {
             OreVisionConfig.espShowDistance = !OreVisionConfig.espShowDistance;
             OreVisionConfig.save();
             b.setMessage(distanceLabel());
-        }).bounds(x, y + 50, 200, 20).build());
+        }).bounds(x, y + 46, 200, 20).build());
 
         addRenderableWidget(Button.builder(playerColorLabel(), b -> {
             OreVisionConfig.playerEspColor = nextColor(OreVisionConfig.playerEspColor);
             OreVisionConfig.save();
             b.setMessage(playerColorLabel());
-        }).bounds(x, y + 75, 200, 20).build());
+        }).bounds(x, y + 69, 200, 20).build());
 
-        addRenderableWidget(Button.builder(mobColorLabel(), b -> {
-            OreVisionConfig.mobEspColor = nextColor(OreVisionConfig.mobEspColor);
-            OreVisionConfig.save();
-            b.setMessage(mobColorLabel());
-        }).bounds(x, y + 100, 200, 20).build());
+        addCategoryRow(x, y + 94, passiveToggleLabel(), passiveColorLabel(),
+            () -> OreVisionConfig.passiveMobsEspEnabled = !OreVisionConfig.passiveMobsEspEnabled,
+            color -> OreVisionConfig.passiveMobsEspColor = color,
+            () -> OreVisionConfig.passiveMobsEspEnabled,
+            () -> OreVisionConfig.passiveMobsEspColor);
+
+        addCategoryRow(x, y + 119, neutralToggleLabel(), neutralColorLabel(),
+            () -> OreVisionConfig.neutralMobsEspEnabled = !OreVisionConfig.neutralMobsEspEnabled,
+            color -> OreVisionConfig.neutralMobsEspColor = color,
+            () -> OreVisionConfig.neutralMobsEspEnabled,
+            () -> OreVisionConfig.neutralMobsEspColor);
+
+        addCategoryRow(x, y + 144, hostileToggleLabel(), hostileColorLabel(),
+            () -> OreVisionConfig.hostileMobsEspEnabled = !OreVisionConfig.hostileMobsEspEnabled,
+            color -> OreVisionConfig.hostileMobsEspColor = color,
+            () -> OreVisionConfig.hostileMobsEspEnabled,
+            () -> OreVisionConfig.hostileMobsEspColor);
 
         addRenderableWidget(Button.builder(Component.literal("Назад"), b -> {
             if (minecraft != null) minecraft.setScreen(parent);
-        }).bounds(x, y + 130, 200, 20).build());
+        }).bounds(x, y + 174, 200, 20).build());
+    }
+
+    private void addCategoryRow(int x, int y, Component toggleLabel, Component colorLabel,
+                                Runnable toggle, java.util.function.IntConsumer setColor,
+                                java.util.function.BooleanSupplier enabled,
+                                java.util.function.IntSupplier currentColor) {
+        addRenderableWidget(Button.builder(toggleLabel, b -> {
+            toggle.run();
+            OreVisionConfig.save();
+            b.setMessage(categoryToggleLabel(b.getMessage().getString(), enabled.getAsBoolean()));
+        }).bounds(x, y, 105, 20).build());
+
+        addRenderableWidget(Button.builder(colorLabel, b -> {
+            setColor.accept(nextColor(currentColor.getAsInt()));
+            OreVisionConfig.save();
+            b.setMessage(categoryColorLabel(colorLabel.getString().split(":")[0], currentColor.getAsInt()));
+        }).bounds(x + 110, y, 90, 20).build());
+    }
+
+    private Component categoryToggleLabel(String name, boolean enabled) {
+        return Component.literal(name + ": " + (enabled ? "§aВКЛ" : "§cВЫКЛ"));
+    }
+
+    private Component categoryColorLabel(String name, int color) {
+        return Component.literal("■ " + name).withStyle(style -> style.withColor(color & 0xFFFFFF));
     }
 
     private int nextColor(int currentColor) {
@@ -82,17 +119,37 @@ public class OreVisionEspScreen extends Screen {
     }
 
     private Component playerColorLabel() {
-        return Component.literal("■ Игроки").withStyle(style -> style.withColor(OreVisionConfig.playerEspColor & 0xFFFFFF));
+        return categoryColorLabel("Игроки", OreVisionConfig.playerEspColor);
     }
 
-    private Component mobColorLabel() {
-        return Component.literal("■ Мобы").withStyle(style -> style.withColor(OreVisionConfig.mobEspColor & 0xFFFFFF));
+    private Component passiveToggleLabel() {
+        return categoryToggleLabel("Мирные", OreVisionConfig.passiveMobsEspEnabled);
+    }
+
+    private Component neutralToggleLabel() {
+        return categoryToggleLabel("Нейтральные", OreVisionConfig.neutralMobsEspEnabled);
+    }
+
+    private Component hostileToggleLabel() {
+        return categoryToggleLabel("Враждебные", OreVisionConfig.hostileMobsEspEnabled);
+    }
+
+    private Component passiveColorLabel() {
+        return categoryColorLabel("Мирные", OreVisionConfig.passiveMobsEspColor);
+    }
+
+    private Component neutralColorLabel() {
+        return categoryColorLabel("Нейтральные", OreVisionConfig.neutralMobsEspColor);
+    }
+
+    private Component hostileColorLabel() {
+        return categoryColorLabel("Враги", OreVisionConfig.hostileMobsEspColor);
     }
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float partialTick) {
         renderBackground(g, mx, my, partialTick);
-        g.drawCenteredString(font, title, width / 2, height / 2 - 95, 0xFFFFFF);
+        g.drawCenteredString(font, title, width / 2, Math.max(0, height / 2 - 128), 0xFFFFFF);
         super.render(g, mx, my, partialTick);
     }
 
