@@ -127,8 +127,8 @@ public final class OreVisionRenderer {
 
         Vec3 position = target.getPosition(partialTick);
         pose.pushPose();
-        pose.translate(position.x - camera.x, position.y - camera.y + target.getBbHeight() + 0.35,
-            position.z - camera.z);
+        // The parent pose is already translated by -camera, so use world coordinates here.
+        pose.translate(position.x, position.y + target.getBbHeight() + 0.35, position.z);
         pose.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
         pose.scale(-0.025F, -0.025F, 0.025F);
         String text = label.toString();
