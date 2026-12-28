@@ -138,9 +138,11 @@ public final class OreVisionRenderer {
                 Vec3 targetPos = target.getPosition(tracerPartial);
                 Vec3 end = targetPos.add(0.0, target.getBbHeight() * 0.5, 0.0);
                 lines.addVertex(pose.last().pose(), (float) start.x, (float) start.y, (float) start.z)
-                    .setColor(red(color), green(color), blue(color), 1.0F);
+                    .setColor(red(color), green(color), blue(color), 1.0F)
+                    .setNormal(pose.last(), 0.0F, 1.0F, 0.0F);
                 lines.addVertex(pose.last().pose(), (float) end.x, (float) end.y, (float) end.z)
-                    .setColor(red(color), green(color), blue(color), 1.0F);
+                    .setColor(red(color), green(color), blue(color), 1.0F)
+                    .setNormal(pose.last(), 0.0F, 1.0F, 0.0F);
             }
         }
 
@@ -262,7 +264,7 @@ public final class OreVisionRenderer {
             .setWriteMaskState(RenderStateShard.COLOR_WRITE)
             .setOutputState(RenderStateShard.MAIN_TARGET)
             .createCompositeState(false);
-        return RenderType.create("orevision_through_walls", com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR,
+        return RenderType.create("orevision_through_walls", com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR_NORMAL,
             com.mojang.blaze3d.vertex.VertexFormat.Mode.LINES, 256, false, false, state);
     }
 }
