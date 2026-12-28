@@ -67,6 +67,8 @@ public final class OreVisionRenderer {
         RenderType type = createThroughWallsLines(OreVisionConfig.outlineWidth);
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         VertexConsumer lines = buffers.getBuffer(type);
+        RenderType tracerType = createTracerRibbon();
+        VertexConsumer tracerLines = buffers.getBuffer(tracerType);
 
         if (OreVisionConfig.xrayEnabled) {
             for (OreEntry entry : ORE_POSITIONS) {
@@ -115,10 +117,11 @@ public final class OreVisionRenderer {
         }
 
         if (OreVisionConfig.tracersEnabled) {
-            // Start at the actual render camera, not the player's eye position.
-            // This keeps tracer lines attached to the screen in first and third person.
-            Vec3 start = camera;
+            // Draw tracers as camera-facing colored ribbons instead of GL_LINES.
+            // This avoids driver/shader line-width inconsistencies and keeps them visible
+            // even when the camera or player is moving.
             float tracerPartial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+            Vec3 view = event.getCamera().getLookVector();
             AABB tracerArea = mc.player.getBoundingBox().inflate(OreVisionConfig.espRange);
             for (LivingEntity target : mc.level.getEntitiesOfClass(LivingEntity.class, tracerArea,
                     entity -> entity.isAlive() && entity != mc.player
@@ -134,20 +137,30 @@ public final class OreVisionRenderer {
                     color = OreVisionConfig.passiveMobsEspColor;
                 }
 
-                // Interpolate the entity position and aim at the center of its body.
-                Vec3 targetPos = target.getPosition(tracerPartial);
-                Vec3 end = targetPos.add(0.0, target.getBbHeight() * 0.5, 0.0);
-                lines.addVertex(pose.last().pose(), (float) start.x, (float) start.y, (float) start.z)
-                    .setColor(red(color), green(color), blue(color), 1.0F)
-                    .setNormal(pose.last(), 0.0F, 1.0F, 0.0F);
-                lines.addVertex(pose.last().pose(), (float) end.x, (float) end.y, (float) end.z)
-                    .setColor(red(color), green(color), blue(color), 1.0F)
-                    .setNormal(pose.last(), 0.0F, 1.0F, 0.0F);
+                Vec3 start = camera;
+                Vec3 end = target.getPosition(tracerPartial).add(0.0, target.getBbHeight() * 0.5, 0.0);
+                Vec3 direction = end.subtract(start);
+                if (direction.lengthSqr() < 1.0E-5) continue;
+                Vec3 side = direction.cross(view).normalize().scale(0.025);
+                if (side.lengthSqr() < 1.0E-6) {
+                    side = direction.cross(new Vec3(0.0, 1.0, 0.0)).normalize().scale(0.025);
+                }
+                if (side.lengthSqr() < 1.0E-6) continue;
+
+                Vec3 a = start.subtract(side);
+                Vec3 b = start.add(side);
+                Vec3 c = end.add(side);
+                Vec3 d = end.subtract(side);
+                addRibbonVertex(tracerLines, pose, a, color);
+                addRibbonVertex(tracerLines, pose, b, color);
+                addRibbonVertex(tracerLines, pose, c, color);
+                addRibbonVertex(tracerLines, pose, d, color);
             }
         }
 
         // Flush line geometry before requesting text render types from the same buffer source.
         buffers.endBatch(type);
+        buffers.endBatch(tracerType);
         float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         for (LabelTarget entry : labelTargets) {
             LivingEntity target = entry.entity();
@@ -180,6 +193,25 @@ public final class OreVisionRenderer {
             0xFF000000 | (color & 0xFFFFFF), true, pose.last().pose(), buffers, Font.DisplayMode.SEE_THROUGH,
             0x40000000, 15728880);
         pose.popPose();
+    }
+
+    private static void addRibbonVertex(VertexConsumer consumer, PoseStack pose, Vec3 point, int color) {
+        consumer.addVertex(pose.last().pose(), (float) point.x, (float) point.y, (float) point.z)
+            .setColor(red(color), green(color), blue(color), 1.0F);
+    }
+
+    private static RenderType createTracerRibbon() {
+        RenderType.CompositeState state = RenderType.CompositeState.builder()
+            .setShaderState(RenderStateShard.POSITION_COLOR_SHADER)
+            .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
+            .setDepthTestState(RenderStateShard.NO_DEPTH_TEST)
+            .setCullState(RenderStateShard.NO_CULL)
+            .setWriteMaskState(RenderStateShard.COLOR_WRITE)
+            .setOutputState(RenderStateShard.MAIN_TARGET)
+            .createCompositeState(false);
+        return RenderType.create("orevision_tracer_ribbon",
+            com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR,
+            com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, 256, false, false, state);
     }
 
     private static float red(int color) { return ((color >> 16) & 255) / 255.0F; }
