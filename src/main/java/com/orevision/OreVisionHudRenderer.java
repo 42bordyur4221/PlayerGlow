@@ -128,7 +128,7 @@ public final class OreVisionHudRenderer {
         }
         if (lines.isEmpty()) lines.add("Броня не надета");
         int boxHeight = lines.size() * 12 + 10;
-        int y = OreVisionConfig.hudArmorY < 0 ? height - boxHeight - 8 : OreVisionConfig.hudArmorY;
+        int y = OreVisionConfig.hudArmorY < 0 ? height - Math.round(boxHeight * OreVisionConfig.hudArmorScale / 100.0F) - 8 : OreVisionConfig.hudArmorY;
         int x = OreVisionConfig.hudArmorX;
         int boxWidth = 0;
         for (String line : lines) boxWidth = Math.max(boxWidth, mc.font.width(line));
@@ -154,7 +154,7 @@ public final class OreVisionHudRenderer {
             lines.add(line);
             maxWidth = Math.max(maxWidth, mc.font.width(line));
         }
-        int x = OreVisionConfig.hudPotionsX < 0 ? screenWidth - maxWidth - 23 : OreVisionConfig.hudPotionsX;
+        int x = OreVisionConfig.hudPotionsX < 0 ? screenWidth - Math.round((maxWidth + 16) * OreVisionConfig.hudPotionsScale / 100.0F) - 8 : OreVisionConfig.hudPotionsX;
         int y = OreVisionConfig.hudPotionsY;
         g.pose().pushPose();
         g.pose().translate(x, y, 0);
