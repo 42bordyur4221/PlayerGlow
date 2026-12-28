@@ -40,10 +40,10 @@ public class OreVisionEspScreen extends Screen {
         g.drawString(font, Component.literal(label), x + 10, y + (h - 8) / 2, WHITE, false);
     }
     private void toggle(GuiGraphics g, int x, int y, int w, String label, boolean enabled, int mx, int my) {
-        control(g, x, y, w, 27, label, mx, my, enabled, enabled ? ACCENT : LINE);
+        control(g, x, y, w, 22, label, mx, my, enabled, enabled ? ACCENT : LINE);
         int sx = x + w - 49;
-        g.fill(sx, y + 6, sx + 38, y + 21, enabled ? 0xFF176B83 : 0xFF394657);
-        g.fill(enabled ? sx + 25 : sx + 2, y + 8, enabled ? sx + 36 : sx + 13, y + 19,
+        g.fill(sx, y + 4, sx + 38, y + 18, enabled ? 0xFF176B83 : 0xFF394657);
+        g.fill(enabled ? sx + 25 : sx + 2, y + 6, enabled ? sx + 36 : sx + 13, y + 16,
             enabled ? 0xFF7CE8FF : 0xFF9AA9B9);
     }
     private void drawRangeSlider(GuiGraphics g, int x, int y, int w, int value, int min, int max) {
@@ -63,8 +63,8 @@ public class OreVisionEspScreen extends Screen {
         OreVisionConfig.save();
     }
     private void colorControl(GuiGraphics g, int x, int y, int w, String label, int color, int mx, int my) {
-        control(g, x, y, w, 27, label, mx, my, false, color | 0xFF000000);
-        g.fill(x + w - 25, y + 6, x + w - 10, y + 21, 0xFF000000 | (color & 0xFFFFFF));
+        control(g, x, y, w, 22, label, mx, my, false, color | 0xFF000000);
+        g.fill(x + w - 25, y + 4, x + w - 10, y + 18, 0xFF000000 | (color & 0xFFFFFF));
     }
 
     @Override
