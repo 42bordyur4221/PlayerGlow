@@ -121,7 +121,8 @@ public final class OreVisionRenderer {
             // This avoids driver/shader line-width inconsistencies and keeps them visible
             // even when the camera or player is moving.
             float tracerPartial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
-            Vec3 view = event.getCamera().getLookVector();
+            org.joml.Vector3f look = event.getCamera().getLookVector();
+            Vec3 view = new Vec3(look.x(), look.y(), look.z());
             AABB tracerArea = mc.player.getBoundingBox().inflate(OreVisionConfig.espRange);
             for (LivingEntity target : mc.level.getEntitiesOfClass(LivingEntity.class, tracerArea,
                     entity -> entity.isAlive() && entity != mc.player
