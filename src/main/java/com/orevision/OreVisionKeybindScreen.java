@@ -1,0 +1,149 @@
+package com.orevision;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import org.lwjgl.glfw.GLFW;
+
+public class OreVisionKeybindScreen extends Screen {
+    private final Screen parent;
+    private KeyMapping waitingFor;
+    private static final int PANEL = 0xE9141E2D;
+    private static final int PANEL_LIGHT = 0xFF1D2A3B;
+    private static final int MUTED = 0xFF91A5BC;
+    private static final int ACCENT = 0xFF35C8F4;
+    private static final int LINE = 0xFF304258;
+    private static final int WHITE = 0xFFF3F7FC;
+
+    private int panelX() { return Math.max(8, width / 2 - 210); }
+    private int panelY() { return Math.max(8, height / 2 - 132); }
+
+    public OreVisionKeybindScreen(Screen parent) {
+        super(Component.literal("OreVision — Настройка клавиш"));
+        this.parent = parent;
+    }
+
+    private boolean inside(double mx, double my, int x, int y, int w, int h) {
+        return mx >= x && mx <= x + w && my >= y && my <= y + h;
+    }
+
+    private KeyMapping[] mappings() {
+        return new KeyMapping[] { OreVisionClient.OPEN_MENU, OreVisionClient.TOGGLE_XRAY, OreVisionClient.TOGGLE_ESP };
+    }
+
+    private String keyName(KeyMapping mapping) {
+        return mapping.getKey().getDisplayName().getString();
+    }
+
+    private void applyBinding(KeyMapping mapping, InputConstants.Key key) {
+        mapping.setKey(key);
+        KeyMapping.resetMapping();
+        Minecraft.getInstance().options.save();
+        waitingFor = null;
+    }
+
+    private void restoreDefaults() {
+        OreVisionClient.OPEN_MENU.setKey(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_HOME));
+        OreVisionClient.TOGGLE_XRAY.setKey(InputConstants.Type.MOUSE.getOrCreate(GLFW.GLFW_MOUSE_BUTTON_5));
+        OreVisionClient.TOGGLE_ESP.setKey(InputConstants.Type.MOUSE.getOrCreate(GLFW.GLFW_MOUSE_BUTTON_4));
+        KeyMapping.resetMapping();
+        Minecraft.getInstance().options.save();
+        waitingFor = null;
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mx, int my, float partialTick) {
+        renderBlurredBackground(partialTick);
+        g.fill(0, 0, width, height, 0x66050A12);
+        int x = panelX();
+        int y = panelY();
+
+        g.fill(x + 4, y + 5, x + 424, y + 269, 0x55000000);
+        g.fill(x, y, x + 420, y + 264, PANEL);
+        g.fill(x, y, x + 420, y + 3, ACCENT);
+        g.fill(x + 12, y + 48, x + 408, y + 49, LINE);
+
+        g.drawString(font, Component.literal("OreVision"), x + 16, y + 14, WHITE, false);
+        g.drawString(font, Component.literal("НАСТРОЙКА КЛАВИШ"), x + 144, y + 17, ACCENT, false);
+        g.drawString(font, Component.literal("Нажми на действие, затем клавишу или кнопку мыши."), x + 18, y + 58, MUTED, false);
+
+        KeyMapping[] keys = mappings();
+        String[] names = { "Открыть меню", "Переключить X-Ray", "Переключить ESP игроков" };
+        for (int i = 0; i < keys.length; i++) {
+            int rowY = y + 82 + i * 39;
+            boolean active = waitingFor == keys[i];
+            boolean hover = inside(mx, my, x + 18, rowY, 384, 32);
+            g.fill(x + 18, rowY, x + 402, rowY + 32, active ? 0xFF203C50 : (hover ? 0xFF26364A : PANEL_LIGHT));
+            g.fill(x + 18, rowY, x + 20, rowY + 32, active ? ACCENT : LINE);
+            g.drawString(font, Component.literal(names[i]), x + 30, rowY + 12, WHITE, false);
+            String value = active ? "НАЖМИ КЛАВИШУ..." : keyName(keys[i]);
+            int valueWidth = font.width(value);
+            g.fill(x + 286, rowY + 5, x + 390, rowY + 27, active ? 0xFF176B83 : 0xFF101B29);
+            g.drawString(font, Component.literal(value), x + 338 - valueWidth / 2, rowY + 12, active ? 0xFFFFFFFF : ACCENT, false);
+        }
+
+        boolean resetHover = inside(mx, my, x + 18, y + 218, 174, 28);
+        boolean backHover = inside(mx, my, x + 306, y + 218, 96, 28);
+        g.fill(x + 18, y + 218, x + 192, y + 246, resetHover ? 0xFF26364A : PANEL_LIGHT);
+        g.fill(x + 18, y + 218, x + 20, y + 246, LINE);
+        g.drawString(font, Component.literal("Сбросить по умолчанию"), x + 28, y + 228, WHITE, false);
+        g.fill(x + 306, y + 218, x + 402, y + 246, backHover ? 0xFF26364A : PANEL_LIGHT);
+        g.fill(x + 306, y + 218, x + 308, y + 246, ACCENT);
+        g.drawString(font, Component.literal("Назад"), x + 339, y + 228, WHITE, false);
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (waitingFor != null) {
+            applyBinding(waitingFor, InputConstants.Type.MOUSE.getOrCreate(button));
+            return true;
+        }
+        if (button != 0) return super.mouseClicked(mouseX, mouseY, button);
+        int x = panelX();
+        int y = panelY();
+        for (int i = 0; i < 3; i++) {
+            if (inside(mouseX, mouseY, x + 18, y + 82 + i * 39, 384, 32)) {
+                waitingFor = mappings()[i];
+                return true;
+            }
+        }
+        if (inside(mouseX, mouseY, x + 18, y + 218, 174, 28)) {
+            restoreDefaults();
+            return true;
+        }
+        if (inside(mouseX, mouseY, x + 306, y + 218, 96, 28)) {
+            onClose();
+            return true;
+        }
+        return true;
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (waitingFor != null) {
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+                waitingFor = null;
+            } else {
+                applyBinding(waitingFor, InputConstants.getKey(keyCode, scanCode));
+            }
+            return true;
+        }
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+            onClose();
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public void onClose() {
+        waitingFor = null;
+        if (minecraft != null) minecraft.setScreen(parent);
+    }
+
+    @Override
+    public boolean isPauseScreen() { return false; }
+}
