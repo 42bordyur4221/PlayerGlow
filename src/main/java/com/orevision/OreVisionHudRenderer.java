@@ -103,10 +103,11 @@ public final class OreVisionHudRenderer {
         String coords = String.format(Locale.ROOT, "XYZ  %.1f  /  %.1f  /  %.1f", player.getX(), player.getY(), player.getZ());
         String facing = "Направление: " + player.getDirection().getName().toUpperCase(Locale.ROOT);
         int w = Math.max(mc.font.width(coords), mc.font.width(facing)) + 16;
-        g.fill(7, 7, 7 + w, 39, PANEL);
-        g.fill(7, 7, 9, 39, 0xFF35C8F4);
-        g.drawString(mc.font, Component.literal(coords), 14, 12, TEXT, true);
-        g.drawString(mc.font, Component.literal(facing), 14, 25, MUTED, true);
+        int x = OreVisionConfig.hudCoordinatesX, y = OreVisionConfig.hudCoordinatesY;
+        g.fill(x, y, x + w, y + 32, PANEL);
+        g.fill(x, y, x + 2, y + 32, 0xFF35C8F4);
+        g.drawString(mc.font, Component.literal(coords), x + 7, y + 5, TEXT, true);
+        g.drawString(mc.font, Component.literal(facing), x + 7, y + 18, MUTED, true);
     }
 
     private static void drawArmor(GuiGraphics g, Minecraft mc, int height) {
@@ -123,12 +124,13 @@ public final class OreVisionHudRenderer {
         }
         if (lines.isEmpty()) lines.add("Броня не надета");
         int boxHeight = lines.size() * 12 + 10;
-        int y = height - boxHeight - 8;
+        int y = OreVisionConfig.hudArmorY < 0 ? height - boxHeight - 8 : OreVisionConfig.hudArmorY;
+        int x = OreVisionConfig.hudArmorX;
         int boxWidth = 0;
         for (String line : lines) boxWidth = Math.max(boxWidth, mc.font.width(line));
-        g.fill(7, y, boxWidth + 23, height - 8, PANEL);
-        g.fill(7, y, 9, height - 8, 0xFF35C8F4);
-        for (int i = 0; i < lines.size(); i++) g.drawString(mc.font, Component.literal(lines.get(i)), 14, y + 5 + i * 12, TEXT, true);
+        g.fill(x, y, x + boxWidth + 16, y + boxHeight, PANEL);
+        g.fill(x, y, x + 2, y + boxHeight, 0xFF35C8F4);
+        for (int i = 0; i < lines.size(); i++) g.drawString(mc.font, Component.literal(lines.get(i)), x + 7, y + 5 + i * 12, TEXT, true);
     }
 
     private static void drawPotions(GuiGraphics g, Minecraft mc, int screenWidth) {
@@ -144,9 +146,10 @@ public final class OreVisionHudRenderer {
             lines.add(line);
             maxWidth = Math.max(maxWidth, mc.font.width(line));
         }
-        int x = screenWidth - maxWidth - 23;
-        g.fill(x, 7, screenWidth - 7, 17 + lines.size() * 12, PANEL);
-        g.fill(x, 7, x + 2, 17 + lines.size() * 12, 0xFF35C8F4);
-        for (int i = 0; i < lines.size(); i++) g.drawString(mc.font, Component.literal(lines.get(i)), x + 8, 12 + i * 12, TEXT, true);
+        int x = OreVisionConfig.hudPotionsX < 0 ? screenWidth - maxWidth - 23 : OreVisionConfig.hudPotionsX;
+        int y = OreVisionConfig.hudPotionsY;
+        g.fill(x, y, x + maxWidth + 16, y + 10 + lines.size() * 12, PANEL);
+        g.fill(x, y, x + 2, y + 10 + lines.size() * 12, 0xFF35C8F4);
+        for (int i = 0; i < lines.size(); i++) g.drawString(mc.font, Component.literal(lines.get(i)), x + 8, y + 5 + i * 12, TEXT, true);
     }
 }
