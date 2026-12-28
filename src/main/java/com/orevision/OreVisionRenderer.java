@@ -47,7 +47,7 @@ public final class OreVisionRenderer {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || event.getPoseStack() == null) return;
-        if (!OreVisionConfig.xrayEnabled && !OreVisionConfig.playersEnabled && !OreVisionConfig.mobsEnabled) return;
+        if (!OreVisionConfig.xrayEnabled && !OreVisionConfig.playersEnabled && !OreVisionConfig.mobsEnabled && !OreVisionConfig.tracersEnabled) return;
 
         long tick = mc.level.getGameTime();
         if (OreVisionConfig.xrayEnabled) {
@@ -111,6 +111,31 @@ public final class OreVisionRenderer {
                 LevelRenderer.renderLineBox(pose, lines, target.getBoundingBox().inflate(0.04),
                     red(color), green(color), blue(color), 1.0F);
                 labelTargets.add(new LabelTarget(target, color));
+            }
+        }
+
+        if (OreVisionConfig.tracersEnabled) {
+            Vec3 start = mc.player.getEyePosition(event.getPartialTick().getGameTimeDeltaPartialTick(false));
+            AABB tracerArea = mc.player.getBoundingBox().inflate(OreVisionConfig.espRange);
+            for (LivingEntity target : mc.level.getEntitiesOfClass(LivingEntity.class, tracerArea,
+                    entity -> entity.isAlive() && entity != mc.player
+                            && mc.player.distanceTo(entity) <= OreVisionConfig.espRange)) {
+                int color;
+                if (target instanceof Player) {
+                    color = OreVisionConfig.playerEspColor;
+                } else if (target instanceof Enemy) {
+                    color = OreVisionConfig.hostileMobsEspColor;
+                } else if (target instanceof NeutralMob) {
+                    color = OreVisionConfig.neutralMobsEspColor;
+                } else {
+                    color = OreVisionConfig.passiveMobsEspColor;
+                }
+                Vec3 end = target.getPosition(event.getPartialTick().getGameTimeDeltaPartialTick(false))
+                    .add(0.0, target.getBbHeight() * 0.5, 0.0);
+                lines.addVertex(pose.last().pose(), (float) start.x, (float) start.y, (float) start.z)
+                    .setColor(red(color), green(color), blue(color), 0.9F);
+                lines.addVertex(pose.last().pose(), (float) end.x, (float) end.y, (float) end.z)
+                    .setColor(red(color), green(color), blue(color), 0.9F);
             }
         }
 
