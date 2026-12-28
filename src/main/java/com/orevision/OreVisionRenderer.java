@@ -11,6 +11,8 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.NeutralMob;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -82,7 +84,17 @@ public final class OreVisionRenderer {
                     entity -> entity.isAlive() && !(entity instanceof Player))) {
                 double distance = mc.player.distanceTo(target);
                 if (distance > OreVisionConfig.espRange) continue;
-                int color = OreVisionConfig.mobEspColor;
+                int color;
+                if (target instanceof Enemy) {
+                    if (!OreVisionConfig.hostileMobsEspEnabled) continue;
+                    color = OreVisionConfig.hostileMobsEspColor;
+                } else if (target instanceof NeutralMob) {
+                    if (!OreVisionConfig.neutralMobsEspEnabled) continue;
+                    color = OreVisionConfig.neutralMobsEspColor;
+                } else {
+                    if (!OreVisionConfig.passiveMobsEspEnabled) continue;
+                    color = OreVisionConfig.passiveMobsEspColor;
+                }
                 LevelRenderer.renderLineBox(pose, lines, target.getBoundingBox().inflate(0.04),
                     red(color), green(color), blue(color), 1.0F);
                 labelTargets.add(target);
