@@ -30,8 +30,15 @@ import java.util.OptionalDouble;
 
 @EventBusSubscriber(modid = OreVision.MOD_ID, value = Dist.CLIENT)
 public final class OreVisionRenderer {
-    private static final List<BlockPos> ORE_POSITIONS = new ArrayList<>();
-    private static long lastScanTick = -1;
+    private record OreEntry(BlockPos pos, int oreIndex) {}
+    private static List<OreEntry> ORE_POSITIONS = new ArrayList<>();
+    private static List<OreEntry> SCANNING_ORES = new ArrayList<>();
+    private static final BlockPos.MutableBlockPos SCAN_CURSOR = new BlockPos.MutableBlockPos();
+    private static int scanX, scanZ, scanY, scanMinY, scanMaxY, scanRange;
+    private static int scanCenterChunkX = Integer.MIN_VALUE, scanCenterChunkZ = Integer.MIN_VALUE;
+    private static boolean scanInProgress;
+    private static long lastCompletedScanTick = -1200;
+    private static final int SCAN_BUDGET_PER_FRAME = 8192;
     private record LabelTarget(LivingEntity entity, int color) {}
     private OreVisionRenderer() {}
 
@@ -43,9 +50,14 @@ public final class OreVisionRenderer {
         if (!OreVisionConfig.xrayEnabled && !OreVisionConfig.playersEnabled && !OreVisionConfig.mobsEnabled) return;
 
         long tick = mc.level.getGameTime();
-        if (OreVisionConfig.xrayEnabled && tick != lastScanTick && tick % 10 == 0) {
-            refreshOreCache(mc.player.blockPosition(), OreVisionConfig.oreRange);
-            lastScanTick = tick;
+        if (OreVisionConfig.xrayEnabled) {
+            int chunkX = mc.player.chunkPosition().x;
+            int chunkZ = mc.player.chunkPosition().z;
+            if (!scanInProgress && (chunkX != scanCenterChunkX || chunkZ != scanCenterChunkZ
+                    || scanRange != OreVisionConfig.oreRange || tick - lastCompletedScanTick >= 1200)) {
+                beginOreScan(mc, chunkX, chunkZ);
+            }
+            if (scanInProgress) advanceOreScan(mc, SCAN_BUDGET_PER_FRAME);
         }
 
         Vec3 camera = event.getCamera().getPosition();
@@ -57,11 +69,11 @@ public final class OreVisionRenderer {
         VertexConsumer lines = buffers.getBuffer(type);
 
         if (OreVisionConfig.xrayEnabled) {
-            for (BlockPos pos : ORE_POSITIONS) {
-                int ore = oreIndex(mc.level.getBlockState(pos).getBlock());
-                if (ore < 0 || !OreVisionConfig.oreEnabled[ore]) continue;
+            for (OreEntry entry : ORE_POSITIONS) {
+                int ore = entry.oreIndex();
+                if (!OreVisionConfig.oreEnabled[ore]) continue;
                 int color = OreVisionConfig.oreColors[ore];
-                LevelRenderer.renderLineBox(pose, lines, new AABB(pos).inflate(0.002),
+                LevelRenderer.renderLineBox(pose, lines, new AABB(entry.pos()).inflate(0.002),
                     red(color), green(color), blue(color), 1.0F);
             }
         }
@@ -142,18 +154,55 @@ public final class OreVisionRenderer {
     private static float green(int color) { return ((color >> 8) & 255) / 255.0F; }
     private static float blue(int color) { return (color & 255) / 255.0F; }
 
-    private static void refreshOreCache(BlockPos center, int range) {
-        ORE_POSITIONS.clear();
-        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-        int rangeSquared = range * range;
-        for (int x = -range; x <= range; x++) {
-            for (int y = -range; y <= range; y++) {
-                for (int z = -range; z <= range; z++) {
-                    if (x*x + y*y + z*z > rangeSquared) continue;
-                    cursor.set(center.getX() + x, center.getY() + y, center.getZ() + z);
-                    if (oreIndex(Minecraft.getInstance().level.getBlockState(cursor).getBlock()) >= 0) {
-                        ORE_POSITIONS.add(cursor.immutable());
-                    }
+    private static void beginOreScan(Minecraft mc, int chunkX, int chunkZ) {
+        scanCenterChunkX = chunkX;
+        scanCenterChunkZ = chunkZ;
+        scanRange = OreVisionConfig.oreRange;
+        int centerX = chunkX * 16 + 8;
+        int centerZ = chunkZ * 16 + 8;
+        scanX = centerX - scanRange;
+        scanZ = centerZ - scanRange;
+        scanMinY = mc.level.getMinBuildHeight();
+        scanMaxY = Math.min(mc.level.getMaxBuildHeight(), mc.player.blockPosition().getY() + 17);
+        scanY = scanMinY;
+        SCANNING_ORES = new ArrayList<>();
+        scanInProgress = scanMinY < scanMaxY;
+    }
+
+    // Scan a small fixed number of block positions per rendered frame instead of
+    // freezing the client while checking the entire volume in one pass.
+    private static void advanceOreScan(Minecraft mc, int budget) {
+        int processed = 0;
+        int centerX = scanCenterChunkX * 16 + 8;
+        int centerZ = scanCenterChunkZ * 16 + 8;
+        int rangeSquared = scanRange * scanRange;
+        int maxX = centerX + scanRange;
+        int maxZ = centerZ + scanRange;
+        while (scanInProgress && processed < budget) {
+            if (scanX > maxX) {
+                ORE_POSITIONS = SCANNING_ORES;
+                SCANNING_ORES = new ArrayList<>();
+                scanInProgress = false;
+                lastCompletedScanTick = mc.level.getGameTime();
+                break;
+            }
+            int dx = scanX - centerX;
+            int dz = scanZ - centerZ;
+            if (dx * dx + dz * dz <= rangeSquared) {
+                SCAN_CURSOR.set(scanX, scanY, scanZ);
+                if (mc.level.hasChunkAt(SCAN_CURSOR)) {
+                    int ore = oreIndex(mc.level.getBlockState(SCAN_CURSOR).getBlock());
+                    if (ore >= 0) SCANNING_ORES.add(new OreEntry(SCAN_CURSOR.immutable(), ore));
+                }
+            }
+            processed++;
+            scanY++;
+            if (scanY >= scanMaxY) {
+                scanY = scanMinY;
+                scanZ++;
+                if (scanZ > maxZ) {
+                    scanZ = centerZ - scanRange;
+                    scanX++;
                 }
             }
         }
