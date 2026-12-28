@@ -66,7 +66,7 @@ public class OreVisionOresScreen extends Screen {
     }
     private void drawColorPalette(GuiGraphics g, int mx, int my) {
         if (selectedColorIndex < 0) return;
-        int paletteW = 112, paletteH = 132;
+        int paletteW = 112, paletteH = 158;
         g.fill(paletteX - 3, paletteY - 3, paletteX + paletteW + 3, paletteY + paletteH + 3, 0xF508111D);
         g.fill(paletteX - 3, paletteY - 3, paletteX + paletteW + 3, paletteY, ACCENT);
         g.fill(paletteX - 3, paletteY + paletteH, paletteX + paletteW + 3, paletteY + paletteH + 3, LINE);
@@ -80,12 +80,14 @@ public class OreVisionOresScreen extends Screen {
                 g.fill(cx + 5, cy + 5, cx + 11, cy + 11, 0xFFFFFFFF);
         }
         g.fill(paletteX + 4, paletteY + 112, paletteX + 108, paletteY + 128, PANEL_LIGHT);
-        g.drawCenteredString(font, Component.literal("Сбросить цвет"), paletteX + 56, paletteY + 116, WHITE);
+        g.drawCenteredString(font, Component.literal("Ввести RGB"), paletteX + 56, paletteY + 116, ACCENT);
+        g.fill(paletteX + 4, paletteY + 133, paletteX + 108, paletteY + 149, PANEL_LIGHT);
+        g.drawCenteredString(font, Component.literal("Сбросить цвет"), paletteX + 56, paletteY + 137, WHITE);
     }
     private void openColorPalette(int index, int rowX, int rowY) {
         selectedColorIndex = index;
         paletteX = Math.max(px() + 8, Math.min(rowX + 140, px() + 420 - 124));
-        paletteY = Math.max(py() + 48, Math.min(rowY + 24, py() + 264 - 140));
+        paletteY = Math.max(py() + 48, Math.min(rowY + 24, py() + 264 - 166));
     }
     @Override
     public void render(GuiGraphics g, int mx, int my, float partialTick) {
@@ -113,10 +115,14 @@ public class OreVisionOresScreen extends Screen {
         if (button != 0) return super.mouseClicked(mx, my, button);
         int x = px(), y = py();
         if (selectedColorIndex >= 0) {
-            if (inside(mx, my, paletteX, paletteY, 112, 132)) {
-                if (inside(mx, my, paletteX + 4, paletteY + 112, 104, 16)) {
+            if (inside(mx, my, paletteX, paletteY, 112, 158)) {
+                if (inside(mx, my, paletteX + 4, paletteY + 133, 104, 16)) {
                     OreVisionConfig.oreColors[selectedColorIndex] = OreVisionConfig.DEFAULT_ORE_COLORS[selectedColorIndex];
                     OreVisionConfig.save();
+                } else if (inside(mx, my, paletteX + 4, paletteY + 112, 104, 16)) {
+                    if (minecraft != null) minecraft.setScreen(new OreVisionRgbScreen(this, selectedColorIndex));
+                    selectedColorIndex = -1;
+                    return true;
                 } else {
                     int col = (int)((mx - paletteX - 5) / 27);
                     int row = (int)((my - paletteY - 5) / 27);
