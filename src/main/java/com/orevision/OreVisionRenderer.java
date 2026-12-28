@@ -32,6 +32,7 @@ import java.util.OptionalDouble;
 public final class OreVisionRenderer {
     private static final List<BlockPos> ORE_POSITIONS = new ArrayList<>();
     private static long lastScanTick = -1;
+    private record LabelTarget(LivingEntity entity, int color) {}
     private OreVisionRenderer() {}
 
     @SubscribeEvent
@@ -65,7 +66,7 @@ public final class OreVisionRenderer {
             }
         }
 
-        List<LivingEntity> labelTargets = new ArrayList<>();
+        List<LabelTarget> labelTargets = new ArrayList<>();
         if (OreVisionConfig.playersEnabled) {
             for (Player target : mc.level.players()) {
                 if (target == mc.player || !target.isAlive()) continue;
@@ -74,7 +75,7 @@ public final class OreVisionRenderer {
                 int color = OreVisionConfig.playerEspColor;
                 LevelRenderer.renderLineBox(pose, lines, target.getBoundingBox().inflate(0.04),
                     red(color), green(color), blue(color), 1.0F);
-                labelTargets.add(target);
+                labelTargets.add(new LabelTarget(target, color));
             }
         }
 
@@ -104,15 +105,17 @@ public final class OreVisionRenderer {
         // Flush line geometry before requesting text render types from the same buffer source.
         buffers.endBatch(type);
         float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
-        for (LivingEntity target : labelTargets) {
-            renderEspLabel(mc, pose, buffers, target, camera, partialTick, mc.player.distanceTo(target));
+        for (LabelTarget entry : labelTargets) {
+            LivingEntity target = entry.entity();
+            renderEspLabel(mc, pose, buffers, target, camera, partialTick,
+                mc.player.distanceTo(target), entry.color());
         }
         buffers.endBatch();
         pose.popPose();
     }
 
     private static void renderEspLabel(Minecraft mc, PoseStack pose, MultiBufferSource buffers,
-                                       LivingEntity target, Vec3 camera, float partialTick, double distance) {
+                                       LivingEntity target, Vec3 camera, float partialTick, double distance, int color) {
         if (!OreVisionConfig.espShowNames && !OreVisionConfig.espShowDistance) return;
 
         StringBuilder label = new StringBuilder();
@@ -130,7 +133,7 @@ public final class OreVisionRenderer {
         pose.scale(-0.025F, -0.025F, 0.025F);
         String text = label.toString();
         mc.font.drawInBatch(Component.literal(text), -mc.font.width(text) / 2.0F, 0,
-            0xFFFFFFFF, true, pose.last().pose(), buffers, Font.DisplayMode.SEE_THROUGH,
+            0xFF000000 | (color & 0xFFFFFF), true, pose.last().pose(), buffers, Font.DisplayMode.SEE_THROUGH,
             0x40000000, 15728880);
         pose.popPose();
     }
