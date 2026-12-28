@@ -67,8 +67,8 @@ public final class OreVisionRenderer {
         RenderType type = createThroughWallsLines(OreVisionConfig.outlineWidth);
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         VertexConsumer lines = buffers.getBuffer(type);
-        RenderType tracerType = createTracerRibbon();
-        VertexConsumer tracerLines = buffers.getBuffer(tracerType);
+        RenderType tracerType = OreVisionConfig.tracersEnabled ? createTracerRibbon() : null;
+        VertexConsumer tracerLines = tracerType != null ? buffers.getBuffer(tracerType) : null;
 
         if (OreVisionConfig.xrayEnabled) {
             for (OreEntry entry : ORE_POSITIONS) {
@@ -142,7 +142,7 @@ public final class OreVisionRenderer {
                 Vec3 end = target.getPosition(tracerPartial).add(0.0, target.getBbHeight() * 0.5, 0.0);
                 Vec3 direction = end.subtract(start);
                 if (direction.lengthSqr() < 1.0E-5) continue;
-                Vec3 side = direction.cross(view).normalize().scale(0.025);
+                Vec3 side = direction.cross(view).normalize().scale(0.0035);
                 if (side.lengthSqr() < 1.0E-6) {
                     side = direction.cross(new Vec3(0.0, 1.0, 0.0)).normalize().scale(0.025);
                 }
@@ -161,7 +161,7 @@ public final class OreVisionRenderer {
 
         // Flush line geometry before requesting text render types from the same buffer source.
         buffers.endBatch(type);
-        buffers.endBatch(tracerType);
+        if (tracerType != null) buffers.endBatch(tracerType);
         float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         for (LabelTarget entry : labelTargets) {
             LivingEntity target = entry.entity();
