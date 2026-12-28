@@ -115,7 +115,10 @@ public final class OreVisionRenderer {
         }
 
         if (OreVisionConfig.tracersEnabled) {
-            Vec3 start = mc.player.getEyePosition(event.getPartialTick().getGameTimeDeltaPartialTick(false));
+            // Start at the actual render camera, not the player's eye position.
+            // This keeps tracer lines attached to the screen in first and third person.
+            Vec3 start = camera;
+            float tracerPartial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
             AABB tracerArea = mc.player.getBoundingBox().inflate(OreVisionConfig.espRange);
             for (LivingEntity target : mc.level.getEntitiesOfClass(LivingEntity.class, tracerArea,
                     entity -> entity.isAlive() && entity != mc.player
@@ -130,12 +133,14 @@ public final class OreVisionRenderer {
                 } else {
                     color = OreVisionConfig.passiveMobsEspColor;
                 }
-                Vec3 end = target.getPosition(event.getPartialTick().getGameTimeDeltaPartialTick(false))
-                    .add(0.0, target.getBbHeight() * 0.5, 0.0);
+
+                // Interpolate the entity position and aim at the center of its body.
+                Vec3 targetPos = target.getPosition(tracerPartial);
+                Vec3 end = targetPos.add(0.0, target.getBbHeight() * 0.5, 0.0);
                 lines.addVertex(pose.last().pose(), (float) start.x, (float) start.y, (float) start.z)
-                    .setColor(red(color), green(color), blue(color), 0.9F);
+                    .setColor(red(color), green(color), blue(color), 1.0F);
                 lines.addVertex(pose.last().pose(), (float) end.x, (float) end.y, (float) end.z)
-                    .setColor(red(color), green(color), blue(color), 0.9F);
+                    .setColor(red(color), green(color), blue(color), 1.0F);
             }
         }
 
