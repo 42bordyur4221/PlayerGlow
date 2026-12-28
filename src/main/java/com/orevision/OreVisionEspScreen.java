@@ -81,7 +81,7 @@ public class OreVisionEspScreen extends Screen {
         addRenderableWidget(Button.builder(toggleLabel, b -> {
             toggle.run();
             OreVisionConfig.save();
-            b.setMessage(categoryToggleLabel(b.getMessage().getString(), enabled.getAsBoolean()));
+            b.setMessage(categoryToggleLabel(toggleLabel.getString().split(":")[0], enabled.getAsBoolean()));
         }).bounds(x, y, 105, 20).build());
 
         addRenderableWidget(Button.builder(colorLabel, b -> {
