@@ -33,7 +33,7 @@ public final class OreVisionRenderer {
 
     @SubscribeEvent
     public static void renderWorld(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || event.getPoseStack() == null) return;
