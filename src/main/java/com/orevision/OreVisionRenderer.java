@@ -98,7 +98,7 @@ public final class OreVisionRenderer {
                 }
                 LevelRenderer.renderLineBox(pose, lines, target.getBoundingBox().inflate(0.04),
                     red(color), green(color), blue(color), 1.0F);
-                labelTargets.add(target);
+                labelTargets.add(new LabelTarget(target, color));
             }
         }
 
