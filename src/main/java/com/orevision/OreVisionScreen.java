@@ -29,7 +29,7 @@ public class OreVisionScreen extends Screen {
             OreVisionConfig.outlineWidth = OreVisionConfig.outlineWidth % 5 + 1;
             OreVisionConfig.save(); b.setMessage(widthLabel());
         }).bounds(x, y + 75, 200, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Настройки ESP 2.0..."), b -> {
+        addRenderableWidget(Button.builder(Component.literal("Настройки ESP 3.0..."), b -> {
             if (minecraft != null) minecraft.setScreen(new OreVisionEspScreen(this));
         }).bounds(x, y + 100, 200, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Настройки руд..."), b -> {
@@ -38,14 +38,20 @@ public class OreVisionScreen extends Screen {
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose())
             .bounds(x, y + 155, 200, 20).build());
     }
-    private Component xrayLabel() { return Component.literal("X-Ray (Mouse 5): " + (OreVisionConfig.xrayEnabled ? "ON" : "OFF")); }
-    private Component playersLabel() { return Component.literal("ESP игроков (Mouse 4): " + (OreVisionConfig.playersEnabled ? "ON" : "OFF")); }
-    private Component mobsLabel() { return Component.literal("ESP мобов: " + (OreVisionConfig.mobsEnabled ? "ON" : "OFF")); }
+    private Component xrayLabel() { return Component.literal("X-Ray (Mouse 5): " + (OreVisionConfig.xrayEnabled ? "§aВКЛ" : "§cВЫКЛ")); }
+    private Component playersLabel() { return Component.literal("ESP игроков (Mouse 4): " + (OreVisionConfig.playersEnabled ? "§aВКЛ" : "§cВЫКЛ")); }
+    private Component mobsLabel() { return Component.literal("ESP мобов: " + (OreVisionConfig.mobsEnabled ? "§aВКЛ" : "§cВЫКЛ")); }
     private Component widthLabel() { return Component.literal("Толщина контура: " + OreVisionConfig.outlineWidth); }
     @Override
     public void render(GuiGraphics g, int mx, int my, float partialTick) {
         renderBackground(g, mx, my, partialTick);
-        g.drawCenteredString(font, title, width / 2, height / 2 - 110, 0xFFFFFF);
+        int panelX = width / 2 - 130;
+        int panelY = height / 2 - 135;
+        g.fill(panelX, panelY, panelX + 260, panelY + 330, 0xE8101725);
+        g.fill(panelX, panelY, panelX + 260, panelY + 3, 0xFF39C5FF);
+        g.fill(panelX + 12, panelY + 43, panelX + 248, panelY + 44, 0xFF34465F);
+        g.drawCenteredString(font, title, width / 2, panelY + 14, 0xFFFFFFFF);
+        g.drawCenteredString(font, Component.literal("УПРАВЛЕНИЕ МОДОМ"), width / 2, panelY + 30, 0xFF9CB4CC);
         super.render(g, mx, my, partialTick);
     }
     @Override
