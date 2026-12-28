@@ -27,8 +27,8 @@ public class OreVisionEspScreen extends Screen {
     @Override
     protected void init() { clearWidgets(); }
 
-    private int px() { return Math.max(8, width / 2 - 250); }
-    private int py() { return Math.max(8, height / 2 - 170); }
+    private int px() { return Math.max(8, width / 2 - 210); }
+    private int py() { return Math.max(8, height / 2 - 132); }
     private boolean inside(double mx, double my, int x, int y, int w, int h) {
         return mx >= x && mx <= x + w && my >= y && my <= y + h;
     }
@@ -57,7 +57,7 @@ public class OreVisionEspScreen extends Screen {
         g.fill(knob - 2, trackY - 3, knob + 3, trackY + 3, 0xFFEAFBFF);
     }
     private void setRangeFromMouse(double mouseX) {
-        int start = px() + 18 + 12, end = px() + 18 + 220 - 14;
+        int start = px() + 16 + 12, end = px() + 16 + 188 - 14;
         double ratio = Math.max(0.0, Math.min(1.0, (mouseX - start) / (double)(end - start)));
         OreVisionConfig.espRange = 16 + (int)Math.round(ratio * 80);
         OreVisionConfig.save();
@@ -72,29 +72,29 @@ public class OreVisionEspScreen extends Screen {
         renderBlurredBackground(partialTick);
         g.fill(0, 0, width, height, 0x66050A12);
         int x = px(), y = py();
-        g.fill(x + 4, y + 5, x + 504, y + 345, 0x55000000);
-        g.fill(x, y, x + 500, y + 340, PANEL);
-        g.fill(x, y, x + 500, y + 3, ACCENT);
-        g.drawString(font, Component.literal("OreVision  /  ESP"), x + 18, y + 14, WHITE, false);
-        g.drawString(font, Component.literal("НАСТРОЙКА ПОДСВЕТКИ ИГРОКОВ И МОБОВ"), x + 18, y + 32, MUTED, false);
-        g.fill(x + 16, y + 50, x + 484, y + 51, LINE);
+        g.fill(x + 4, y + 5, x + 424, y + 269, 0x55000000);
+        g.fill(x, y, x + 420, y + 264, PANEL);
+        g.fill(x, y, x + 420, y + 3, ACCENT);
+        g.drawString(font, Component.literal("OreVision  /  ESP"), x + 16, y + 12, WHITE, false);
+        g.drawString(font, Component.literal("ПОДСВЕТКА ИГРОКОВ И МОБОВ"), x + 16, y + 29, MUTED, false);
+        g.fill(x + 12, y + 45, x + 408, y + 46, LINE);
 
-        int left = x + 18, right = x + 258, top = y + 62;
+        int left = x + 16, right = x + 216, top = y + 53;
         g.drawString(font, Component.literal("ОБЩИЕ ПАРАМЕТРЫ"), left, top, ACCENT, false);
-        drawRangeSlider(g, left, top + 17, 220, OreVisionConfig.espRange, 16, 96);
-        toggle(g, left, top + 54, 220, "Показывать имена", OreVisionConfig.espShowNames, mx, my);
-        toggle(g, left, top + 87, 220, "Показывать расстояние", OreVisionConfig.espShowDistance, mx, my);
-        colorControl(g, left, top + 120, 220, "Цвет игроков", OreVisionConfig.playerEspColor, mx, my);
+        drawRangeSlider(g, left, top + 13, 188, OreVisionConfig.espRange, 16, 96);
+        toggle(g, left, top + 47, 188, "Показывать имена", OreVisionConfig.espShowNames, mx, my);
+        toggle(g, left, top + 73, 188, "Показывать расстояние", OreVisionConfig.espShowDistance, mx, my);
+        colorControl(g, left, top + 99, 188, "Цвет игроков", OreVisionConfig.playerEspColor, mx, my);
 
         g.drawString(font, Component.literal("КАТЕГОРИИ МОБОВ"), right, top, ACCENT, false);
-        toggle(g, right, top + 17, 224, "Мирные", OreVisionConfig.passiveMobsEspEnabled, mx, my);
-        colorControl(g, right, top + 50, 224, "Цвет мирных", OreVisionConfig.passiveMobsEspColor, mx, my);
-        toggle(g, right, top + 83, 224, "Нейтральные", OreVisionConfig.neutralMobsEspEnabled, mx, my);
-        colorControl(g, right, top + 116, 224, "Цвет нейтральных", OreVisionConfig.neutralMobsEspColor, mx, my);
-        toggle(g, right, top + 149, 224, "Враждебные", OreVisionConfig.hostileMobsEspEnabled, mx, my);
-        colorControl(g, right, top + 182, 224, "Цвет враждебных", OreVisionConfig.hostileMobsEspColor, mx, my);
+        toggle(g, right, top + 13, 188, "Мирные", OreVisionConfig.passiveMobsEspEnabled, mx, my);
+        colorControl(g, right, top + 39, 188, "Цвет мирных", OreVisionConfig.passiveMobsEspColor, mx, my);
+        toggle(g, right, top + 65, 188, "Нейтральные", OreVisionConfig.neutralMobsEspEnabled, mx, my);
+        colorControl(g, right, top + 91, 188, "Цвет нейтральных", OreVisionConfig.neutralMobsEspColor, mx, my);
+        toggle(g, right, top + 117, 188, "Враждебные", OreVisionConfig.hostileMobsEspEnabled, mx, my);
+        colorControl(g, right, top + 143, 188, "Цвет враждебных", OreVisionConfig.hostileMobsEspColor, mx, my);
 
-        control(g, x + 382, y + 302, 100, 24, "← Назад", mx, my, false, ACCENT);
+        control(g, x + 306, y + 230, 96, 23, "← Назад", mx, my, false, ACCENT);
     }
 
     private int nextColor(int color) {
@@ -110,22 +110,22 @@ public class OreVisionEspScreen extends Screen {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (button != 0) return super.mouseClicked(mx, my, button);
-        int x = px(), y = py(), left = x + 18, right = x + 258, top = y + 62;
-        if (inside(mx, my, x + 382, y + 302, 100, 24)) { if (minecraft != null) minecraft.setScreen(parent); return true; }
-        if (inside(mx, my, left, top + 17, 220, 32)) {
+        int x = px(), y = py(), left = x + 16, right = x + 216, top = y + 53;
+        if (inside(mx, my, x + 306, y + 230, 96, 23)) { if (minecraft != null) minecraft.setScreen(parent); return true; }
+        if (inside(mx, my, left, top + 13, 188, 30)) {
             draggingRange = true;
             setRangeFromMouse(mx);
             return true;
         }
-        if (inside(mx, my, left, top + 54, 220, 27)) OreVisionConfig.espShowNames = !OreVisionConfig.espShowNames;
-        else if (inside(mx, my, left, top + 87, 220, 27)) OreVisionConfig.espShowDistance = !OreVisionConfig.espShowDistance;
-        else if (inside(mx, my, left, top + 120, 220, 27)) OreVisionConfig.playerEspColor = nextColor(OreVisionConfig.playerEspColor);
-        else if (inside(mx, my, right, top + 17, 224, 27)) OreVisionConfig.passiveMobsEspEnabled = !OreVisionConfig.passiveMobsEspEnabled;
-        else if (inside(mx, my, right, top + 50, 224, 27)) OreVisionConfig.passiveMobsEspColor = nextColor(OreVisionConfig.passiveMobsEspColor);
-        else if (inside(mx, my, right, top + 83, 224, 27)) OreVisionConfig.neutralMobsEspEnabled = !OreVisionConfig.neutralMobsEspEnabled;
-        else if (inside(mx, my, right, top + 116, 224, 27)) OreVisionConfig.neutralMobsEspColor = nextColor(OreVisionConfig.neutralMobsEspColor);
-        else if (inside(mx, my, right, top + 149, 224, 27)) OreVisionConfig.hostileMobsEspEnabled = !OreVisionConfig.hostileMobsEspEnabled;
-        else if (inside(mx, my, right, top + 182, 224, 27)) OreVisionConfig.hostileMobsEspColor = nextColor(OreVisionConfig.hostileMobsEspColor);
+        if (inside(mx, my, left, top + 47, 188, 22)) OreVisionConfig.espShowNames = !OreVisionConfig.espShowNames;
+        else if (inside(mx, my, left, top + 73, 188, 22)) OreVisionConfig.espShowDistance = !OreVisionConfig.espShowDistance;
+        else if (inside(mx, my, left, top + 99, 188, 22)) OreVisionConfig.playerEspColor = nextColor(OreVisionConfig.playerEspColor);
+        else if (inside(mx, my, right, top + 13, 188, 22)) OreVisionConfig.passiveMobsEspEnabled = !OreVisionConfig.passiveMobsEspEnabled;
+        else if (inside(mx, my, right, top + 39, 188, 22)) OreVisionConfig.passiveMobsEspColor = nextColor(OreVisionConfig.passiveMobsEspColor);
+        else if (inside(mx, my, right, top + 65, 188, 22)) OreVisionConfig.neutralMobsEspEnabled = !OreVisionConfig.neutralMobsEspEnabled;
+        else if (inside(mx, my, right, top + 91, 188, 22)) OreVisionConfig.neutralMobsEspColor = nextColor(OreVisionConfig.neutralMobsEspColor);
+        else if (inside(mx, my, right, top + 117, 188, 22)) OreVisionConfig.hostileMobsEspEnabled = !OreVisionConfig.hostileMobsEspEnabled;
+        else if (inside(mx, my, right, top + 143, 188, 22)) OreVisionConfig.hostileMobsEspColor = nextColor(OreVisionConfig.hostileMobsEspColor);
         else return super.mouseClicked(mx, my, button);
         OreVisionConfig.save();
         return true;
