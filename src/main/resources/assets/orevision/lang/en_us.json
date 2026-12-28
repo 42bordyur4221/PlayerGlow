@@ -1,4 +1,6 @@
 {
   "key.categories.orevision": "OreVision",
-  "key.orevision.open_menu": "Open OreVision menu"
+  "key.orevision.open_menu": "Open OreVision menu",
+  "key.orevision.toggle_xray": "Toggle X-Ray",
+  "key.orevision.toggle_esp": "Toggle player ESP"
 }
