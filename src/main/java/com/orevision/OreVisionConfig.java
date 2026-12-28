@@ -14,6 +14,9 @@ public final class OreVisionConfig {
     public static boolean playersEnabled = false;
     public static boolean mobsEnabled = false;
     public static boolean tracersEnabled = false;
+    public static boolean coordinatesHudEnabled = false;
+    public static boolean armorHudEnabled = false;
+    public static boolean potionHudEnabled = false;
     public static int outlineWidth = 2;
     public static int oreRange = 32;
     public static int espRange = 48;
@@ -49,6 +52,9 @@ public final class OreVisionConfig {
             playersEnabled = Boolean.parseBoolean(p.getProperty("players.enabled", "false"));
             mobsEnabled = Boolean.parseBoolean(p.getProperty("mobs.enabled", "false"));
             tracersEnabled = Boolean.parseBoolean(p.getProperty("tracers.enabled", "false"));
+            coordinatesHudEnabled = Boolean.parseBoolean(p.getProperty("hud.coordinates", "false"));
+            armorHudEnabled = Boolean.parseBoolean(p.getProperty("hud.armor", "false"));
+            potionHudEnabled = Boolean.parseBoolean(p.getProperty("hud.potions", "false"));
             outlineWidth = Math.max(1, Math.min(5, Integer.parseInt(p.getProperty("outline.width", "2"))));
             oreRange = clampRange(Integer.parseInt(p.getProperty("ore.range", "32")));
             espRange = clampEspRange(Integer.parseInt(p.getProperty("esp.range", "48")));
@@ -84,6 +90,9 @@ public final class OreVisionConfig {
         p.setProperty("players.enabled", Boolean.toString(playersEnabled));
         p.setProperty("mobs.enabled", Boolean.toString(mobsEnabled));
         p.setProperty("tracers.enabled", Boolean.toString(tracersEnabled));
+        p.setProperty("hud.coordinates", Boolean.toString(coordinatesHudEnabled));
+        p.setProperty("hud.armor", Boolean.toString(armorHudEnabled));
+        p.setProperty("hud.potions", Boolean.toString(potionHudEnabled));
         p.setProperty("outline.width", Integer.toString(outlineWidth));
         p.setProperty("ore.range", Integer.toString(oreRange));
         p.setProperty("esp.range", Integer.toString(espRange));
