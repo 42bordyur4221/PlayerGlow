@@ -3,11 +3,13 @@ package com.orevision;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
@@ -21,6 +23,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.OptionalDouble;
 
 @EventBusSubscriber(modid = OreVision.MOD_ID, value = Dist.CLIENT)
@@ -55,28 +58,67 @@ public final class OreVisionRenderer {
                 int ore = oreIndex(mc.level.getBlockState(pos).getBlock());
                 if (ore < 0 || !OreVisionConfig.oreEnabled[ore]) continue;
                 int color = OreVisionConfig.oreColors[ore];
-                float red = ((color >> 16) & 255) / 255.0F;
-                float green = ((color >> 8) & 255) / 255.0F;
-                float blue = (color & 255) / 255.0F;
-                LevelRenderer.renderLineBox(pose, lines, new AABB(pos).inflate(0.002), red, green, blue, 1.0F);
+                LevelRenderer.renderLineBox(pose, lines, new AABB(pos).inflate(0.002),
+                    red(color), green(color), blue(color), 1.0F);
             }
         }
+
         if (OreVisionConfig.playersEnabled) {
             for (Player target : mc.level.players()) {
                 if (target == mc.player || !target.isAlive()) continue;
-                LevelRenderer.renderLineBox(pose, lines, target.getBoundingBox().inflate(0.04), 1.0F, 0.25F, 0.25F, 1.0F);
+                double distance = mc.player.distanceTo(target);
+                if (distance > OreVisionConfig.espRange) continue;
+                int color = OreVisionConfig.playerEspColor;
+                LevelRenderer.renderLineBox(pose, lines, target.getBoundingBox().inflate(0.04),
+                    red(color), green(color), blue(color), 1.0F);
+                renderEspLabel(mc, pose, buffers, target, camera, event.getPartialTick().getGameTimeDeltaPartialTick(false), distance);
             }
         }
+
         if (OreVisionConfig.mobsEnabled) {
-            AABB searchArea = mc.player.getBoundingBox().inflate(48.0);
+            AABB searchArea = mc.player.getBoundingBox().inflate(OreVisionConfig.espRange);
             for (LivingEntity target : mc.level.getEntitiesOfClass(LivingEntity.class, searchArea,
                     entity -> entity.isAlive() && !(entity instanceof Player))) {
-                LevelRenderer.renderLineBox(pose, lines, target.getBoundingBox().inflate(0.04), 0.75F, 0.25F, 1.0F, 1.0F);
+                double distance = mc.player.distanceTo(target);
+                if (distance > OreVisionConfig.espRange) continue;
+                int color = OreVisionConfig.mobEspColor;
+                LevelRenderer.renderLineBox(pose, lines, target.getBoundingBox().inflate(0.04),
+                    red(color), green(color), blue(color), 1.0F);
+                renderEspLabel(mc, pose, buffers, target, camera, event.getPartialTick().getGameTimeDeltaPartialTick(false), distance);
             }
         }
-        buffers.endBatch(type);
+
+        buffers.endBatch();
         pose.popPose();
     }
+
+    private static void renderEspLabel(Minecraft mc, PoseStack pose, MultiBufferSource buffers,
+                                       LivingEntity target, Vec3 camera, float partialTick, double distance) {
+        if (!OreVisionConfig.espShowNames && !OreVisionConfig.espShowDistance) return;
+
+        StringBuilder label = new StringBuilder();
+        if (OreVisionConfig.espShowNames) label.append(target.getName().getString());
+        if (OreVisionConfig.espShowDistance) {
+            if (!label.isEmpty()) label.append(" §7• ");
+            label.append(String.format(Locale.ROOT, "%.0fm", distance));
+        }
+
+        Vec3 position = target.getPosition(partialTick);
+        pose.pushPose();
+        pose.translate(position.x - camera.x, position.y - camera.y + target.getBbHeight() + 0.35,
+            position.z - camera.z);
+        pose.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
+        pose.scale(-0.025F, -0.025F, 0.025F);
+        String text = label.toString();
+        mc.font.drawInBatch(Component.literal(text), -mc.font.width(text) / 2.0F, 0,
+            0xFFFFFFFF, true, pose.last().pose(), buffers, Font.DisplayMode.SEE_THROUGH,
+            0x40000000, 15728880);
+        pose.popPose();
+    }
+
+    private static float red(int color) { return ((color >> 16) & 255) / 255.0F; }
+    private static float green(int color) { return ((color >> 8) & 255) / 255.0F; }
+    private static float blue(int color) { return (color & 255) / 255.0F; }
 
     private static void refreshOreCache(BlockPos center, int range) {
         ORE_POSITIONS.clear();
