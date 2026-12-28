@@ -1,8 +1,11 @@
 package com.orevision;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import org.lwjgl.glfw.GLFW;
 
 /** Drag-and-drop editor for OreVision HUD widgets. */
 public final class OreVisionHudEditorScreen extends Screen {
@@ -24,7 +27,7 @@ public final class OreVisionHudEditorScreen extends Screen {
         g.fill(width / 2 - 190, 12, width / 2 + 190, 54, 0xE9141E2D);
         g.fill(width / 2 - 190, 12, width / 2 + 190, 14, ACCENT);
         g.drawCenteredString(font, "OreVision  /  РЕДАКТОР HUD", width / 2, 21, TEXT);
-        g.drawCenteredString(font, "Перетаскивай блоки мышкой • Сохранение автоматически", width / 2, 37, MUTED);
+        g.drawCenteredString(font, "Перетаскивай мышкой • Shift — движение только по вертикали", width / 2, 37, MUTED);
         drawCoordinates(g, mx, my);
         drawArmor(g, mx, my);
         drawPotions(g, mx, my);
@@ -107,6 +110,13 @@ public final class OreVisionHudEditorScreen extends Screen {
         int w = dragging.equals("potions") ? 182 : 174;
         int x = Math.max(0, Math.min(width - w, (int) mx - dragOffsetX));
         int y = Math.max(0, Math.min(height - 58, (int) my - dragOffsetY));
+
+        // Holding either Shift key locks the widget's horizontal position.
+        // Read the current position so Shift can also be pressed mid-drag.
+        long window = Minecraft.getInstance().getWindow().getWindow();
+        boolean shiftDown = InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT_SHIFT)
+                || InputConstants.isKeyDown(window, GLFW.GLFW_KEY_RIGHT_SHIFT);
+        if (shiftDown) x = position(dragging)[0];
         switch (dragging) {
             case "coordinates" -> { OreVisionConfig.hudCoordinatesX = x; OreVisionConfig.hudCoordinatesY = y; }
             case "armor" -> { OreVisionConfig.hudArmorX = x; OreVisionConfig.hudArmorY = y; }
