@@ -114,13 +114,13 @@ public class OreVisionScreen extends Screen {
         int x = panelX();
         int y = panelY();
 
-        if (inside(mouseX, mouseY, x + 18, y + 78, 96, 25)) { page = Page.HOME; return true; }
-        if (inside(mouseX, mouseY, x + 18, y + 108, 96, 25)) { page = Page.XRAY; return true; }
-        if (inside(mouseX, mouseY, x + 18, y + 138, 96, 25)) {
+        if (inside(mouseX, mouseY, x + 21, y + 78, 96, 25)) { page = Page.HOME; return true; }
+        if (inside(mouseX, mouseY, x + 21, y + 108, 96, 25)) { page = Page.XRAY; return true; }
+        if (inside(mouseX, mouseY, x + 21, y + 138, 96, 25)) {
             if (minecraft != null) minecraft.setScreen(new OreVisionEspScreen(this));
             return true;
         }
-        if (inside(mouseX, mouseY, x + 18, y + 168, 96, 25)) {
+        if (inside(mouseX, mouseY, x + 21, y + 168, 96, 25)) {
             if (minecraft != null) minecraft.setScreen(new OreVisionOresScreen(this));
             return true;
         }
