@@ -29,11 +29,14 @@ public class OreVisionScreen extends Screen {
             OreVisionConfig.outlineWidth = OreVisionConfig.outlineWidth % 5 + 1;
             OreVisionConfig.save(); b.setMessage(widthLabel());
         }).bounds(x, y + 75, 200, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Настройки ESP 2.0..."), b -> {
+            if (minecraft != null) minecraft.setScreen(new OreVisionEspScreen(this));
+        }).bounds(x, y + 100, 200, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Настройки руд..."), b -> {
             if (minecraft != null) minecraft.setScreen(new OreVisionOresScreen(this));
-        }).bounds(x, y + 100, 200, 20).build());
+        }).bounds(x, y + 125, 200, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose())
-            .bounds(x, y + 130, 200, 20).build());
+            .bounds(x, y + 155, 200, 20).build());
     }
     private Component xrayLabel() { return Component.literal("X-Ray (Mouse 5): " + (OreVisionConfig.xrayEnabled ? "ON" : "OFF")); }
     private Component playersLabel() { return Component.literal("ESP игроков (Mouse 4): " + (OreVisionConfig.playersEnabled ? "ON" : "OFF")); }
