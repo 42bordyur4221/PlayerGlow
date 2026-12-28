@@ -17,6 +17,9 @@ public final class OreVisionConfig {
     public static boolean coordinatesHudEnabled = false;
     public static boolean armorHudEnabled = false;
     public static boolean potionHudEnabled = false;
+    public static int hudCoordinatesX = 7, hudCoordinatesY = 7;
+    public static int hudArmorX = 7, hudArmorY = -1;
+    public static int hudPotionsX = -1, hudPotionsY = 7;
     public static int outlineWidth = 2;
     public static int oreRange = 32;
     public static int espRange = 48;
@@ -55,6 +58,12 @@ public final class OreVisionConfig {
             coordinatesHudEnabled = Boolean.parseBoolean(p.getProperty("hud.coordinates", "false"));
             armorHudEnabled = Boolean.parseBoolean(p.getProperty("hud.armor", "false"));
             potionHudEnabled = Boolean.parseBoolean(p.getProperty("hud.potions", "false"));
+            hudCoordinatesX = Math.max(0, Integer.parseInt(p.getProperty("hud.coordinates.x", "7")));
+            hudCoordinatesY = Math.max(0, Integer.parseInt(p.getProperty("hud.coordinates.y", "7")));
+            hudArmorX = Integer.parseInt(p.getProperty("hud.armor.x", "7"));
+            hudArmorY = Integer.parseInt(p.getProperty("hud.armor.y", "-1"));
+            hudPotionsX = Integer.parseInt(p.getProperty("hud.potions.x", "-1"));
+            hudPotionsY = Math.max(0, Integer.parseInt(p.getProperty("hud.potions.y", "7")));
             outlineWidth = Math.max(1, Math.min(5, Integer.parseInt(p.getProperty("outline.width", "2"))));
             oreRange = clampRange(Integer.parseInt(p.getProperty("ore.range", "32")));
             espRange = clampEspRange(Integer.parseInt(p.getProperty("esp.range", "48")));
@@ -93,6 +102,12 @@ public final class OreVisionConfig {
         p.setProperty("hud.coordinates", Boolean.toString(coordinatesHudEnabled));
         p.setProperty("hud.armor", Boolean.toString(armorHudEnabled));
         p.setProperty("hud.potions", Boolean.toString(potionHudEnabled));
+        p.setProperty("hud.coordinates.x", Integer.toString(hudCoordinatesX));
+        p.setProperty("hud.coordinates.y", Integer.toString(hudCoordinatesY));
+        p.setProperty("hud.armor.x", Integer.toString(hudArmorX));
+        p.setProperty("hud.armor.y", Integer.toString(hudArmorY));
+        p.setProperty("hud.potions.x", Integer.toString(hudPotionsX));
+        p.setProperty("hud.potions.y", Integer.toString(hudPotionsY));
         p.setProperty("outline.width", Integer.toString(outlineWidth));
         p.setProperty("ore.range", Integer.toString(oreRange));
         p.setProperty("esp.range", Integer.toString(espRange));
