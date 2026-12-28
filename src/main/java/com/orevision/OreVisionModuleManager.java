@@ -24,6 +24,9 @@ public final class OreVisionModuleManager {
         MODULES.add(new OreVisionModule("mob_esp", "ESP мобов", "Подсветка мирных, нейтральных и враждебных мобов",
             OreVisionModule.Category.VISUALS, () -> OreVisionConfig.mobsEnabled,
             value -> OreVisionConfig.mobsEnabled = value, null));
+        MODULES.add(new OreVisionModule("tracers", "Tracers", "Линии от центра экрана к игрокам и мобам",
+            OreVisionModule.Category.VISUALS, () -> OreVisionConfig.tracersEnabled,
+            value -> OreVisionConfig.tracersEnabled = value, null));
         registered = true;
     }
 
