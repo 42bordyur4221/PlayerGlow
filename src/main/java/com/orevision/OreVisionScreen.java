@@ -1,0 +1,44 @@
+package com.orevision;
+
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+public class OreVisionScreen extends Screen {
+    private final Screen parent;
+    public OreVisionScreen(Screen parent) { super(Component.literal("OreVision")); this.parent = parent; }
+
+    @Override
+    protected void init() {
+        int x = width / 2 - 100;
+        int y = height / 2 - 60;
+        addRenderableWidget(Button.builder(xrayLabel(), b -> {
+            OreVisionConfig.xrayEnabled = !OreVisionConfig.xrayEnabled;
+            OreVisionConfig.save(); b.setMessage(xrayLabel());
+        }).bounds(x, y, 200, 20).build());
+        addRenderableWidget(Button.builder(playersLabel(), b -> {
+            OreVisionConfig.playersEnabled = !OreVisionConfig.playersEnabled;
+            OreVisionConfig.save(); b.setMessage(playersLabel());
+        }).bounds(x, y + 26, 200, 20).build());
+        addRenderableWidget(Button.builder(widthLabel(), b -> {
+            OreVisionConfig.outlineWidth = OreVisionConfig.outlineWidth % 5 + 1;
+            OreVisionConfig.save(); b.setMessage(widthLabel());
+        }).bounds(x, y + 52, 200, 20).build());
+        addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose())
+            .bounds(x, y + 82, 200, 20).build());
+    }
+    private Component xrayLabel() { return Component.literal("X-Ray: " + (OreVisionConfig.xrayEnabled ? "ON" : "OFF")); }
+    private Component playersLabel() { return Component.literal("ESP игроков: " + (OreVisionConfig.playersEnabled ? "ON" : "OFF")); }
+    private Component widthLabel() { return Component.literal("Толщина контура: " + OreVisionConfig.outlineWidth); }
+    @Override
+    public void render(GuiGraphics g, int mx, int my, float partialTick) {
+        renderBackground(g, mx, my, partialTick);
+        g.drawCenteredString(font, title, width / 2, height / 2 - 88, 0xFFFFFF);
+        super.render(g, mx, my, partialTick);
+    }
+    @Override
+    public void onClose() { if (minecraft != null) minecraft.setScreen(parent); }
+    @Override
+    public boolean isPauseScreen() { return false; }
+}
