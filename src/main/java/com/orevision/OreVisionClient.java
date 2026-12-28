@@ -15,16 +15,36 @@ public class OreVisionClient {
     public static final KeyMapping OPEN_MENU = new KeyMapping(
         "key.orevision.open_menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_HOME, "key.categories.orevision"
     );
+    public static final KeyMapping TOGGLE_XRAY = new KeyMapping(
+        "key.orevision.toggle_xray", InputConstants.Type.MOUSE, GLFW.GLFW_MOUSE_BUTTON_5, "key.categories.orevision"
+    );
+    public static final KeyMapping TOGGLE_ESP = new KeyMapping(
+        "key.orevision.toggle_esp", InputConstants.Type.MOUSE, GLFW.GLFW_MOUSE_BUTTON_4, "key.categories.orevision"
+    );
+
     @SubscribeEvent
-    public static void registerKeys(RegisterKeyMappingsEvent event) { event.register(OPEN_MENU); }
+    public static void registerKeys(RegisterKeyMappingsEvent event) {
+        event.register(OPEN_MENU);
+        event.register(TOGGLE_XRAY);
+        event.register(TOGGLE_ESP);
+    }
 
     @EventBusSubscriber(modid = OreVision.MOD_ID, value = Dist.CLIENT)
     public static class ClientEvents {
         @SubscribeEvent
         public static void onClientTick(ClientTickEvent.Post event) {
+            Minecraft mc = Minecraft.getInstance();
             while (OPEN_MENU.consumeClick()) {
-                Minecraft mc = Minecraft.getInstance();
                 if (mc.player != null) mc.setScreen(new OreVisionScreen(mc.screen));
+            }
+            if (mc.player == null || mc.screen != null) return;
+            while (TOGGLE_XRAY.consumeClick()) {
+                OreVisionConfig.xrayEnabled = !OreVisionConfig.xrayEnabled;
+                OreVisionConfig.save();
+            }
+            while (TOGGLE_ESP.consumeClick()) {
+                OreVisionConfig.playersEnabled = !OreVisionConfig.playersEnabled;
+                OreVisionConfig.save();
             }
         }
     }
