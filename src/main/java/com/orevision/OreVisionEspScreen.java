@@ -17,6 +17,7 @@ public class OreVisionEspScreen extends Screen {
     private static final int ACCENT = 0xFF35C8F4;
     private static final int WHITE = 0xFFF3F7FC;
     private static final int MUTED = 0xFF91A5BC;
+    private boolean draggingRange;
 
     public OreVisionEspScreen(Screen parent) {
         super(Component.literal("OreVision — ESP"));
@@ -45,6 +46,22 @@ public class OreVisionEspScreen extends Screen {
         g.fill(enabled ? sx + 25 : sx + 2, y + 8, enabled ? sx + 36 : sx + 13, y + 19,
             enabled ? 0xFF7CE8FF : 0xFF9AA9B9);
     }
+    private void drawRangeSlider(GuiGraphics g, int x, int y, int w, int value, int min, int max) {
+        g.drawString(font, Component.literal("Дальность ESP: " + value + " блоков"), x + 10, y + 2, WHITE, false);
+        int start = x + 12, end = x + w - 14, trackY = y + 23;
+        g.fill(start, trackY - 2, end, trackY + 2, LINE);
+        int knob = start + (int)Math.round((value - min) * (end - start) / (double)(max - min));
+        g.fill(start, trackY - 1, knob, trackY + 2, ACCENT);
+        g.fill(knob - 5, trackY - 5, knob + 5, trackY + 5, 0xFF0A1722);
+        g.fill(knob - 3, trackY - 4, knob + 4, trackY + 4, ACCENT);
+        g.fill(knob - 2, trackY - 3, knob + 3, trackY + 3, 0xFFEAFBFF);
+    }
+    private void setRangeFromMouse(double mouseX) {
+        int start = px() + 18 + 12, end = px() + 18 + 220 - 14;
+        double ratio = Math.max(0.0, Math.min(1.0, (mouseX - start) / (double)(end - start)));
+        OreVisionConfig.espRange = 16 + (int)Math.round(ratio * 80);
+        OreVisionConfig.save();
+    }
     private void colorControl(GuiGraphics g, int x, int y, int w, String label, int color, int mx, int my) {
         control(g, x, y, w, 27, label, mx, my, false, color | 0xFF000000);
         g.fill(x + w - 25, y + 6, x + w - 10, y + 21, 0xFF000000 | (color & 0xFFFFFF));
@@ -64,10 +81,10 @@ public class OreVisionEspScreen extends Screen {
 
         int left = x + 18, right = x + 258, top = y + 62;
         g.drawString(font, Component.literal("ОБЩИЕ ПАРАМЕТРЫ"), left, top, ACCENT, false);
-        control(g, left, top + 17, 220, 27, "Дальность: " + OreVisionConfig.espRange + " блоков", mx, my, false, ACCENT);
-        toggle(g, left, top + 50, 220, "Показывать имена", OreVisionConfig.espShowNames, mx, my);
-        toggle(g, left, top + 83, 220, "Показывать расстояние", OreVisionConfig.espShowDistance, mx, my);
-        colorControl(g, left, top + 116, 220, "Цвет игроков", OreVisionConfig.playerEspColor, mx, my);
+        drawRangeSlider(g, left, top + 17, 220, OreVisionConfig.espRange, 16, 96);
+        toggle(g, left, top + 54, 220, "Показывать имена", OreVisionConfig.espShowNames, mx, my);
+        toggle(g, left, top + 87, 220, "Показывать расстояние", OreVisionConfig.espShowDistance, mx, my);
+        colorControl(g, left, top + 120, 220, "Цвет игроков", OreVisionConfig.playerEspColor, mx, my);
 
         g.drawString(font, Component.literal("КАТЕГОРИИ МОБОВ"), right, top, ACCENT, false);
         toggle(g, right, top + 17, 224, "Мирные", OreVisionConfig.passiveMobsEspEnabled, mx, my);
@@ -95,10 +112,14 @@ public class OreVisionEspScreen extends Screen {
         if (button != 0) return super.mouseClicked(mx, my, button);
         int x = px(), y = py(), left = x + 18, right = x + 258, top = y + 62;
         if (inside(mx, my, x + 382, y + 302, 100, 24)) { if (minecraft != null) minecraft.setScreen(parent); return true; }
-        if (inside(mx, my, left, top + 17, 220, 27)) OreVisionConfig.espRange = nextRange();
-        else if (inside(mx, my, left, top + 50, 220, 27)) OreVisionConfig.espShowNames = !OreVisionConfig.espShowNames;
-        else if (inside(mx, my, left, top + 83, 220, 27)) OreVisionConfig.espShowDistance = !OreVisionConfig.espShowDistance;
-        else if (inside(mx, my, left, top + 116, 220, 27)) OreVisionConfig.playerEspColor = nextColor(OreVisionConfig.playerEspColor);
+        if (inside(mx, my, left, top + 17, 220, 32)) {
+            draggingRange = true;
+            setRangeFromMouse(mx);
+            return true;
+        }
+        if (inside(mx, my, left, top + 54, 220, 27)) OreVisionConfig.espShowNames = !OreVisionConfig.espShowNames;
+        else if (inside(mx, my, left, top + 87, 220, 27)) OreVisionConfig.espShowDistance = !OreVisionConfig.espShowDistance;
+        else if (inside(mx, my, left, top + 120, 220, 27)) OreVisionConfig.playerEspColor = nextColor(OreVisionConfig.playerEspColor);
         else if (inside(mx, my, right, top + 17, 224, 27)) OreVisionConfig.passiveMobsEspEnabled = !OreVisionConfig.passiveMobsEspEnabled;
         else if (inside(mx, my, right, top + 50, 224, 27)) OreVisionConfig.passiveMobsEspColor = nextColor(OreVisionConfig.passiveMobsEspColor);
         else if (inside(mx, my, right, top + 83, 224, 27)) OreVisionConfig.neutralMobsEspEnabled = !OreVisionConfig.neutralMobsEspEnabled;
@@ -108,6 +129,23 @@ public class OreVisionEspScreen extends Screen {
         else return super.mouseClicked(mx, my, button);
         OreVisionConfig.save();
         return true;
+    }
+    @Override
+    public boolean mouseDragged(double mx, double my, int button, double dragX, double dragY) {
+        if (draggingRange && button == 0) {
+            setRangeFromMouse(mx);
+            return true;
+        }
+        return super.mouseDragged(mx, my, button, dragX, dragY);
+    }
+    @Override
+    public boolean mouseReleased(double mx, double my, int button) {
+        if (button == 0 && draggingRange) {
+            draggingRange = false;
+            OreVisionConfig.save();
+            return true;
+        }
+        return super.mouseReleased(mx, my, button);
     }
     @Override public void onClose() { if (minecraft != null) minecraft.setScreen(parent); }
     @Override public boolean isPauseScreen() { return false; }
