@@ -100,11 +100,6 @@ public class OreVisionScreen extends Screen {
         drawNavControl(g, x + 21, y + 168, 96, 25, "◇  Руды", mx, my, false);
         drawNavControl(g, x + 21, y + 198, 96, 25, "⌘  Клавиши", mx, my, false);
 
-        if (inside(mouseX, mouseY, x + 21, y + 198, 96, 25)) {
-            if (minecraft != null) minecraft.setScreen(new OreVisionKeybindScreen(this));
-            return true;
-        }
-
         int cx = x + 144;
         if (page == Page.HOME) {
             g.drawString(font, Component.literal("ОБЗОР"), cx, y + 60, ACCENT, false);
@@ -140,6 +135,10 @@ public class OreVisionScreen extends Screen {
         }
         if (inside(mouseX, mouseY, x + 21, y + 168, 96, 25)) {
             if (minecraft != null) minecraft.setScreen(new OreVisionOresScreen(this));
+            return true;
+        }
+        if (inside(mouseX, mouseY, x + 21, y + 198, 96, 25)) {
+            if (minecraft != null) minecraft.setScreen(new OreVisionKeybindScreen(this));
             return true;
         }
 
