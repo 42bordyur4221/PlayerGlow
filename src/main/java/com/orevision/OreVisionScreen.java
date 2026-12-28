@@ -96,7 +96,7 @@ public class OreVisionScreen extends Screen {
 
         drawNavControl(g, x + 21, y + 78, 96, 25, "⌂  Главная", mx, my, page == Page.HOME);
         drawNavControl(g, x + 21, y + 108, 96, 25, "◈  X-Ray", mx, my, page == Page.XRAY);
-        drawNavControl(g, x + 21, y + 138, 96, 25, "☷  ESP", mx, my, false);
+        drawNavControl(g, x + 21, y + 138, 96, 25, "▦  Модули", mx, my, false);
         drawNavControl(g, x + 21, y + 168, 96, 25, "◇  Руды", mx, my, false);
         drawNavControl(g, x + 21, y + 198, 96, 25, "⌘  Клавиши", mx, my, false);
 
@@ -130,7 +130,7 @@ public class OreVisionScreen extends Screen {
         if (inside(mouseX, mouseY, x + 21, y + 78, 96, 25)) { page = Page.HOME; return true; }
         if (inside(mouseX, mouseY, x + 21, y + 108, 96, 25)) { page = Page.XRAY; return true; }
         if (inside(mouseX, mouseY, x + 21, y + 138, 96, 25)) {
-            if (minecraft != null) minecraft.setScreen(new OreVisionEspScreen(this));
+            if (minecraft != null) minecraft.setScreen(new OreVisionModulesScreen(this));
             return true;
         }
         if (inside(mouseX, mouseY, x + 21, y + 168, 96, 25)) {
