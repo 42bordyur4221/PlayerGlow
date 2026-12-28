@@ -47,6 +47,18 @@ public class OreVisionScreen extends Screen {
         g.drawString(font, Component.literal(text), x + 10, y + (h - 8) / 2, active ? 0xFFFFFFFF : WHITE, false);
     }
 
+    private void drawNavControl(GuiGraphics g, int x, int y, int w, int h, String text,
+                                int mouseX, int mouseY, boolean active) {
+        boolean hover = inside(mouseX, mouseY, x, y, w, h);
+        int fill = active ? 0xFF203C50 : (hover ? 0xFF26364A : PANEL_LIGHT);
+        int edge = active ? ACCENT : (hover ? 0xFF58718D : LINE);
+        g.fill(x, y, x + w, y + h, fill);
+        g.fill(x, y, x + 2, y + h, edge);
+        g.fill(x + w - 1, y, x + w, y + h, edge);
+        g.drawString(font, Component.literal(text), x + (w - font.width(text)) / 2,
+            y + (h - 8) / 2, active ? 0xFFFFFFFF : WHITE, false);
+    }
+
     private void drawToggle(GuiGraphics g, int x, int y, int w, String name, boolean enabled,
                             int mouseX, int mouseY) {
         boolean hover = inside(mouseX, mouseY, x, y, w, 30);
@@ -82,10 +94,10 @@ public class OreVisionScreen extends Screen {
         g.drawString(font, Component.literal("NEOFORGE 1.21.1"), x + 322, y + 17, ACCENT, false);
         g.drawString(font, Component.literal("РАЗДЕЛЫ"), x + 69 - font.width("РАЗДЕЛЫ") / 2, y + 59, MUTED, false);
 
-        drawControl(g, x + 21, y + 78, 96, 25, "⌂  Главная", mx, my, page == Page.HOME, false);
-        drawControl(g, x + 21, y + 108, 96, 25, "◈  X-Ray", mx, my, page == Page.XRAY, false);
-        drawControl(g, x + 21, y + 138, 96, 25, "☷  ESP", mx, my, false, false);
-        drawControl(g, x + 21, y + 168, 96, 25, "◇  Руды", mx, my, false, false);
+        drawNavControl(g, x + 21, y + 78, 96, 25, "⌂  Главная", mx, my, page == Page.HOME);
+        drawNavControl(g, x + 21, y + 108, 96, 25, "◈  X-Ray", mx, my, page == Page.XRAY);
+        drawNavControl(g, x + 21, y + 138, 96, 25, "☷  ESP", mx, my, false);
+        drawNavControl(g, x + 21, y + 168, 96, 25, "◇  Руды", mx, my, false);
 
         int cx = x + 144;
         if (page == Page.HOME) {
