@@ -79,6 +79,8 @@ public class OreVisionOresScreen extends Screen {
             if (OreVisionConfig.oreColors[selectedColorIndex] == COLOR_OPTIONS[i])
                 g.fill(cx + 5, cy + 5, cx + 11, cy + 11, 0xFFFFFFFF);
         }
+        g.fill(paletteX + 4, paletteY + 112, paletteX + 108, paletteY + 128, PANEL_LIGHT);
+        g.drawCenteredString(font, Component.literal("Сбросить цвет"), paletteX + 56, paletteY + 116, WHITE);
     }
     private void openColorPalette(int index, int rowX, int rowY) {
         selectedColorIndex = index;
@@ -111,14 +113,19 @@ public class OreVisionOresScreen extends Screen {
         if (button != 0) return super.mouseClicked(mx, my, button);
         int x = px(), y = py();
         if (selectedColorIndex >= 0) {
-            if (inside(mx, my, paletteX, paletteY, 112, 60)) {
-                int col = (int)((mx - paletteX - 5) / 27);
-                int row = (int)((my - paletteY - 5) / 27);
-                if (col >= 0 && col < 4 && row >= 0 && row < 2) {
-                    int option = row * 4 + col;
-                    if (option < COLOR_OPTIONS.length) {
-                        OreVisionConfig.oreColors[selectedColorIndex] = COLOR_OPTIONS[option];
-                        OreVisionConfig.save();
+            if (inside(mx, my, paletteX, paletteY, 112, 132)) {
+                if (inside(mx, my, paletteX + 4, paletteY + 112, 104, 16)) {
+                    OreVisionConfig.oreColors[selectedColorIndex] = OreVisionConfig.DEFAULT_ORE_COLORS[selectedColorIndex];
+                    OreVisionConfig.save();
+                } else {
+                    int col = (int)((mx - paletteX - 5) / 27);
+                    int row = (int)((my - paletteY - 5) / 27);
+                    if (col >= 0 && col < 4 && row >= 0 && row < 4) {
+                        int option = row * 4 + col;
+                        if (option < COLOR_OPTIONS.length) {
+                            OreVisionConfig.oreColors[selectedColorIndex] = COLOR_OPTIONS[option];
+                            OreVisionConfig.save();
+                        }
                     }
                 }
                 selectedColorIndex = -1;
