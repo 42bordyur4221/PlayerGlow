@@ -45,10 +45,23 @@ public class OreVisionKeybindScreen extends Screen {
         waitingFor = null;
     }
 
+    private InputConstants.Key defaultKey(KeyMapping mapping) {
+        if (mapping == OreVisionClient.OPEN_MENU) return InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_HOME);
+        if (mapping == OreVisionClient.TOGGLE_XRAY) return InputConstants.Type.MOUSE.getOrCreate(GLFW.GLFW_MOUSE_BUTTON_5);
+        return InputConstants.Type.MOUSE.getOrCreate(GLFW.GLFW_MOUSE_BUTTON_4);
+    }
+
+    private void resetBinding(KeyMapping mapping) {
+        mapping.setKey(defaultKey(mapping));
+        KeyMapping.resetMapping();
+        Minecraft.getInstance().options.save();
+        waitingFor = null;
+    }
+
     private void restoreDefaults() {
-        OreVisionClient.OPEN_MENU.setKey(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_HOME));
-        OreVisionClient.TOGGLE_XRAY.setKey(InputConstants.Type.MOUSE.getOrCreate(GLFW.GLFW_MOUSE_BUTTON_5));
-        OreVisionClient.TOGGLE_ESP.setKey(InputConstants.Type.MOUSE.getOrCreate(GLFW.GLFW_MOUSE_BUTTON_4));
+        OreVisionClient.OPEN_MENU.setKey(defaultKey(OreVisionClient.OPEN_MENU));
+        OreVisionClient.TOGGLE_XRAY.setKey(defaultKey(OreVisionClient.TOGGLE_XRAY));
+        OreVisionClient.TOGGLE_ESP.setKey(defaultKey(OreVisionClient.TOGGLE_ESP));
         KeyMapping.resetMapping();
         Minecraft.getInstance().options.save();
         waitingFor = null;
@@ -79,6 +92,8 @@ public class OreVisionKeybindScreen extends Screen {
             g.fill(x + 18, rowY, x + 402, rowY + 32, active ? 0xFF203C50 : (hover ? 0xFF26364A : PANEL_LIGHT));
             g.fill(x + 18, rowY, x + 20, rowY + 32, active ? ACCENT : LINE);
             g.drawString(font, Component.literal(names[i]), x + 30, rowY + 12, WHITE, false);
+            g.fill(x + 258, rowY + 5, x + 280, rowY + 27, 0xFF101B29);
+            g.drawCenteredString(font, Component.literal("↺"), x + 269, rowY + 12, MUTED);
             String value = active ? "НАЖМИ КЛАВИШУ..." : keyName(keys[i]);
             int valueWidth = font.width(value);
             g.fill(x + 286, rowY + 5, x + 390, rowY + 27, active ? 0xFF176B83 : 0xFF101B29);
@@ -105,7 +120,12 @@ public class OreVisionKeybindScreen extends Screen {
         int x = panelX();
         int y = panelY();
         for (int i = 0; i < 3; i++) {
-            if (inside(mouseX, mouseY, x + 18, y + 82 + i * 39, 384, 32)) {
+            int rowY = y + 82 + i * 39;
+            if (inside(mouseX, mouseY, x + 258, rowY + 5, 22, 22)) {
+                resetBinding(mappings()[i]);
+                return true;
+            }
+            if (inside(mouseX, mouseY, x + 18, rowY, 384, 32)) {
                 waitingFor = mappings()[i];
                 return true;
             }
