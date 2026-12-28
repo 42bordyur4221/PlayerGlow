@@ -67,8 +67,6 @@ public final class OreVisionRenderer {
         RenderType type = createThroughWallsLines(OreVisionConfig.outlineWidth);
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         VertexConsumer lines = buffers.getBuffer(type);
-        RenderType tracerType = OreVisionConfig.tracersEnabled ? createTracerRibbon() : null;
-        VertexConsumer tracerLines = tracerType != null ? buffers.getBuffer(tracerType) : null;
 
         if (OreVisionConfig.xrayEnabled) {
             for (OreEntry entry : ORE_POSITIONS) {
@@ -116,7 +114,12 @@ public final class OreVisionRenderer {
             }
         }
 
+        // Finish ESP/X-Ray geometry before switching the shared BufferSource to tracer ribbons.
+        buffers.endBatch(type);
+
         if (OreVisionConfig.tracersEnabled) {
+            RenderType tracerType = createTracerRibbon();
+            VertexConsumer tracerLines = buffers.getBuffer(tracerType);
             // Draw tracers as camera-facing colored ribbons instead of GL_LINES.
             // This avoids driver/shader line-width inconsistencies and keeps them visible
             // even when the camera or player is moving.
@@ -159,9 +162,7 @@ public final class OreVisionRenderer {
             }
         }
 
-        // Flush line geometry before requesting text render types from the same buffer source.
-        buffers.endBatch(type);
-        if (tracerType != null) buffers.endBatch(tracerType);
+        if (OreVisionConfig.tracersEnabled) buffers.endBatch();
         float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         for (LabelTarget entry : labelTargets) {
             LivingEntity target = entry.entity();
