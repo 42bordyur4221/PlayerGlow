@@ -70,7 +70,7 @@ public final class OreVisionConfig {
             System.err.println("[OreVision] Config load failed: " + e.getMessage());
         }
     }
-    public static int clampRange(int value) { return Math.max(16, Math.min(48, value)); }
+    public static int clampRange(int value) { return Math.max(16, Math.min(128, value)); }
     public static int clampEspRange(int value) { return Math.max(16, Math.min(96, value)); }
     private static int parseColor(String value, int fallback) {
         try { return Integer.parseInt(value, 16) & 0xFFFFFF; }
