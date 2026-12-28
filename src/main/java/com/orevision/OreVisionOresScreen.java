@@ -7,7 +7,7 @@ import net.minecraft.network.chat.Component;
 public class OreVisionOresScreen extends Screen {
     private final Screen parent;
     
-    private static final int[] COLOR_OPTIONS = {0x26F2FF, 0x33FF40, 0xFFD21A, 0xFF7326, 0xFF2929, 0x3359FF, 0xFFFFFF, 0xD66BFF};
+    private static final int[] COLOR_OPTIONS = {0x26F2FF, 0x33FF40, 0xFFD21A, 0xFF7326, 0xFF2929, 0x3359FF, 0xFFFFFF, 0xD66BFF, 0x00B8A9, 0x8BC34A, 0xFF80AB, 0x9C27B0, 0x795548, 0x90A4AE, 0xFF9800, 0xB0BEC5};
     private static final int PANEL = 0xE9141E2D;
     private static final int PANEL_LIGHT = 0xFF1D2A3B;
     private static final int LINE = 0xFF304258;
@@ -66,7 +66,7 @@ public class OreVisionOresScreen extends Screen {
     }
     private void drawColorPalette(GuiGraphics g, int mx, int my) {
         if (selectedColorIndex < 0) return;
-        int paletteW = 112, paletteH = 60;
+        int paletteW = 112, paletteH = 132;
         g.fill(paletteX - 3, paletteY - 3, paletteX + paletteW + 3, paletteY + paletteH + 3, 0xF508111D);
         g.fill(paletteX - 3, paletteY - 3, paletteX + paletteW + 3, paletteY, ACCENT);
         g.fill(paletteX - 3, paletteY + paletteH, paletteX + paletteW + 3, paletteY + paletteH + 3, LINE);
@@ -74,7 +74,7 @@ public class OreVisionOresScreen extends Screen {
             int cx = paletteX + 5 + (i % 4) * 27;
             int cy = paletteY + 5 + (i / 4) * 27;
             int color = 0xFF000000 | COLOR_OPTIONS[i];
-            g.fill(cx - 2, cy - 2, cx + 20, cy + 20, i == selectedColorIndex ? ACCENT : LINE);
+            g.fill(cx - 2, cy - 2, cx + 20, cy + 20, OreVisionConfig.oreColors[selectedColorIndex] == COLOR_OPTIONS[i] ? ACCENT : LINE);
             g.fill(cx, cy, cx + 16, cy + 16, color);
             if (OreVisionConfig.oreColors[selectedColorIndex] == COLOR_OPTIONS[i])
                 g.fill(cx + 5, cy + 5, cx + 11, cy + 11, 0xFFFFFFFF);
@@ -83,7 +83,7 @@ public class OreVisionOresScreen extends Screen {
     private void openColorPalette(int index, int rowX, int rowY) {
         selectedColorIndex = index;
         paletteX = Math.max(px() + 8, Math.min(rowX + 140, px() + 420 - 124));
-        paletteY = Math.max(py() + 48, Math.min(rowY + 24, py() + 264 - 72));
+        paletteY = Math.max(py() + 48, Math.min(rowY + 24, py() + 264 - 140));
     }
     @Override
     public void render(GuiGraphics g, int mx, int my, float partialTick) {
