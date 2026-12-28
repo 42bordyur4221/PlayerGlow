@@ -69,7 +69,7 @@ public class OreVisionEspScreen extends Screen {
             () -> OreVisionConfig.hostileMobsEspEnabled,
             () -> OreVisionConfig.hostileMobsEspColor);
 
-        addRenderableWidget(Button.builder(Component.literal("Назад"), b -> {
+        addRenderableWidget(Button.builder(Component.literal("← Назад"), b -> {
             if (minecraft != null) minecraft.setScreen(parent);
         }).bounds(x, y + 174, 200, 20).build());
     }
@@ -149,7 +149,13 @@ public class OreVisionEspScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mx, int my, float partialTick) {
         renderBackground(g, mx, my, partialTick);
-        g.drawCenteredString(font, title, width / 2, Math.max(0, height / 2 - 128), 0xFFFFFF);
+        int panelX = width / 2 - 130;
+        int panelY = Math.max(0, height / 2 - 145);
+        g.fill(panelX, panelY, panelX + 260, panelY + 355, 0xE8101725);
+        g.fill(panelX, panelY, panelX + 260, panelY + 3, 0xFF39C5FF);
+        g.drawCenteredString(font, title, width / 2, panelY + 12, 0xFFFFFFFF);
+        g.drawCenteredString(font, Component.literal("ИГРОКИ И КАТЕГОРИИ МОБОВ"), width / 2, panelY + 29, 0xFF9CB4CC);
+        g.fill(panelX + 12, panelY + 44, panelX + 248, panelY + 45, 0xFF34465F);
         super.render(g, mx, my, partialTick);
     }
 
