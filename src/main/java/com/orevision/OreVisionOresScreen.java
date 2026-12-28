@@ -14,6 +14,7 @@ public class OreVisionOresScreen extends Screen {
     private static final int ACCENT = 0xFF35C8F4;
     private static final int WHITE = 0xFFF3F7FC;
     private static final int MUTED = 0xFF91A5BC;
+    private boolean draggingRange;
 
     public OreVisionOresScreen(Screen parent) {
         super(Component.literal("OreVision — настройки руд"));
@@ -30,6 +31,22 @@ public class OreVisionOresScreen extends Screen {
         g.fill(x, y, x + w, y + h, active ? 0xFF203C50 : (hover ? 0xFF26364A : PANEL_LIGHT));
         g.fill(x, y, x + 3, y + h, accent);
         g.drawString(font, Component.literal(label), x + 10, y + (h - 8) / 2, WHITE, false);
+    }
+    private void drawRangeSlider(GuiGraphics g, int x, int y, int w, int value, int min, int max) {
+        g.drawString(font, Component.literal("Дальность руд: " + value + " блоков"), x + 10, y + 2, WHITE, false);
+        int start = x + 12, end = x + w - 14, trackY = y + 23;
+        g.fill(start, trackY - 2, end, trackY + 2, LINE);
+        int knob = start + (int)Math.round((value - min) * (end - start) / (double)(max - min));
+        g.fill(start, trackY - 1, knob, trackY + 2, ACCENT);
+        g.fill(knob - 5, trackY - 5, knob + 5, trackY + 5, 0xFF0A1722);
+        g.fill(knob - 3, trackY - 4, knob + 4, trackY + 4, ACCENT);
+        g.fill(knob - 2, trackY - 3, knob + 3, trackY + 3, 0xFFEAFBFF);
+    }
+    private void setRangeFromMouse(double mouseX) {
+        int start = px() + 18 + 12, end = px() + 18 + 464 - 14;
+        double ratio = Math.max(0.0, Math.min(1.0, (mouseX - start) / (double)(end - start)));
+        OreVisionConfig.oreRange = 16 + (int)Math.round(ratio * 32);
+        OreVisionConfig.save();
     }
     private void oreRow(GuiGraphics g, int index, int x, int y, int mx, int my) {
         boolean enabled = OreVisionConfig.oreEnabled[index];
@@ -61,9 +78,8 @@ public class OreVisionOresScreen extends Screen {
         g.drawString(font, Component.literal("OreVision  /  РУДЫ"), x + 18, y + 14, WHITE, false);
         g.drawString(font, Component.literal("ВЫБЕРИ РУДЫ, ДАЛЬНОСТЬ И ЦВЕТ КОНТУРА"), x + 18, y + 32, MUTED, false);
         g.fill(x + 16, y + 50, x + 484, y + 51, LINE);
-        control(g, x + 18, y + 61, 464, 28, "Дальность отображения: " + OreVisionConfig.oreRange + " блоков  ·  нажми, чтобы изменить",
-            mx, my, false, ACCENT);
-        int left = x + 18, right = x + 258, startY = y + 101;
+        drawRangeSlider(g, x + 18, y + 57, 464, OreVisionConfig.oreRange, 16, 48);
+        int left = x + 18, right = x + 258, startY = y + 111;
         for (int i = 0; i < OreVisionConfig.ORE_NAMES.length; i++) {
             int col = i / 5;
             int row = i % 5;
@@ -76,12 +92,12 @@ public class OreVisionOresScreen extends Screen {
         if (button != 0) return super.mouseClicked(mx, my, button);
         int x = px(), y = py();
         if (inside(mx, my, x + 382, y + 286, 100, 24)) { if (minecraft != null) minecraft.setScreen(parent); return true; }
-        if (inside(mx, my, x + 18, y + 61, 464, 28)) {
-            OreVisionConfig.oreRange = nextRange();
-            OreVisionConfig.save();
+        if (inside(mx, my, x + 18, y + 57, 464, 34)) {
+            draggingRange = true;
+            setRangeFromMouse(mx);
             return true;
         }
-        int left = x + 18, right = x + 258, startY = y + 101;
+        int left = x + 18, right = x + 258, startY = y + 111;
         for (int i = 0; i < OreVisionConfig.ORE_NAMES.length; i++) {
             int col = i / 5, row = i % 5;
             int rowX = col == 0 ? left : right, rowY = startY + row * 31;
@@ -97,6 +113,23 @@ public class OreVisionOresScreen extends Screen {
             }
         }
         return super.mouseClicked(mx, my, button);
+    }
+    @Override
+    public boolean mouseDragged(double mx, double my, int button, double dragX, double dragY) {
+        if (draggingRange && button == 0) {
+            setRangeFromMouse(mx);
+            return true;
+        }
+        return super.mouseDragged(mx, my, button, dragX, dragY);
+    }
+    @Override
+    public boolean mouseReleased(double mx, double my, int button) {
+        if (button == 0 && draggingRange) {
+            draggingRange = false;
+            OreVisionConfig.save();
+            return true;
+        }
+        return super.mouseReleased(mx, my, button);
     }
     @Override public void onClose() { if (minecraft != null) minecraft.setScreen(parent); }
     @Override public boolean isPauseScreen() { return false; }
