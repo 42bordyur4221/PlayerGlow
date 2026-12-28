@@ -18,7 +18,7 @@ public final class OreVisionProfileManager {
     public static void apply(String profile) {
         Properties p = read();
         for (String id : MODULE_IDS) {
-            boolean enabled = Boolean.parseBoolean(p.getProperty(profile + "." + id, defaultValue(profile, id)));
+            boolean enabled = Boolean.parseBoolean(p.getProperty(profile + "." + id, Boolean.toString(defaultValue(profile, id))));
             OreVisionModuleManager.setEnabled(id, enabled);
         }
         p.setProperty("active_profile", profile);
@@ -39,7 +39,7 @@ public final class OreVisionProfileManager {
         return read().getProperty("active_profile", "custom");
     }
 
-    private static String defaultValue(String profile, String id) {
+    private static boolean defaultValue(String profile, String id) {
         if ("mine".equals(profile)) return "xray".equals(id);
         if ("explore".equals(profile)) return false;
         if ("survival".equals(profile)) return "player_esp".equals(id) || "mob_esp".equals(id);
