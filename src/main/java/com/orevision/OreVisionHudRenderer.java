@@ -41,12 +41,13 @@ public final class OreVisionHudRenderer {
      * independent of camera bob, roll, or shake effects.
      */
     private static void drawTracers(GuiGraphics g, Minecraft mc, int width, int height) {
-        if (mc.level == null || mc.player == null) return;
+        if (mc.level == null || mc.player == null || width <= 0 || height <= 0) return;
+
         var camera = mc.gameRenderer.getMainCamera();
         var cameraPos = camera.getPosition();
-        var look = camera.getLookVector();
-        var up = camera.getUpVector();
-        var left = camera.getLeftVector();
+        // Minecraft's camera looks along local -Z. Transform world positions
+        // by the inverse camera rotation to get stable camera-space coordinates.
+        var inverseRotation = new org.joml.Quaternionf(camera.rotation()).conjugate();
         float partial = mc.getFrameTime();
         double fov = Math.toRadians(mc.options.fov().get());
         double focal = (height * 0.5) / Math.tan(fov * 0.5);
@@ -68,14 +69,19 @@ public final class OreVisionHudRenderer {
                 color = OreVisionConfig.passiveMobsEspColor;
             }
 
-            var pos = target.getPosition(partial).add(0.0, target.getBbHeight() * 0.5, 0.0);
-            var relative = pos.subtract(cameraPos);
-            double depth = relative.dot(new net.minecraft.world.phys.Vec3(look.x(), look.y(), look.z()));
+            var targetPos = target.getPosition(partial).add(0.0, target.getBbHeight() * 0.5, 0.0);
+            var relative = targetPos.subtract(cameraPos);
+            var viewPos = new org.joml.Vector3f((float) relative.x, (float) relative.y, (float) relative.z);
+            inverseRotation.transform(viewPos);
+
+            // In camera space, visible objects have a negative Z coordinate.
+            double depth = -viewPos.z;
             if (depth <= 0.05) continue;
 
-            double screenX = centerX - relative.dot(new net.minecraft.world.phys.Vec3(left.x(), left.y(), left.z())) * focal / depth;
-            double screenY = centerY - relative.dot(new net.minecraft.world.phys.Vec3(up.x(), up.y(), up.z())) * focal / depth;
+            double screenX = centerX + viewPos.x * focal / depth;
+            double screenY = centerY - viewPos.y * focal / depth;
             if (!Double.isFinite(screenX) || !Double.isFinite(screenY)) continue;
+
             drawTracerLine(g, centerX, centerY, screenX, screenY, color);
         }
     }
