@@ -7,8 +7,8 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -37,10 +37,10 @@ public final class OreVisionRenderer {
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || event.getPoseStack() == null) return;
-        if (!OreVisionConfig.xrayEnabled && !OreVisionConfig.playersEnabled) return;
+        if (!OreVisionConfig.xrayEnabled && !OreVisionConfig.playersEnabled && !OreVisionConfig.mobsEnabled) return;
 
         long tick = mc.level.getGameTime();
-        if (tick != lastScanTick && tick % 5 == 0) {
+        if (OreVisionConfig.xrayEnabled && tick != lastScanTick && tick % 5 == 0) {
             refreshOreCache(mc.player.blockPosition());
             lastScanTick = tick;
         }
@@ -72,6 +72,15 @@ public final class OreVisionRenderer {
             }
         }
 
+        if (OreVisionConfig.mobsEnabled) {
+            AABB searchArea = mc.player.getBoundingBox().inflate(48.0);
+            for (LivingEntity target : mc.level.getEntitiesOfClass(LivingEntity.class, searchArea,
+                    entity -> entity.isAlive() && !(entity instanceof Player))) {
+                AABB box = target.getBoundingBox().inflate(0.04);
+                LevelRenderer.renderLineBox(pose, lines, box, 0.75F, 0.25F, 1.0F, 1.0F);
+            }
+        }
+
         buffers.endBatch(type);
         pose.popPose();
     }
@@ -91,9 +100,7 @@ public final class OreVisionRenderer {
         }
     }
 
-    private static boolean isOreBlock(Block block) {
-        return oreColor(block) != null;
-    }
+    private static boolean isOreBlock(Block block) { return oreColor(block) != null; }
 
     private static float[] oreColor(Block block) {
         if (block == Blocks.DIAMOND_ORE || block == Blocks.DEEPSLATE_DIAMOND_ORE) return new float[]{0.15F, 0.95F, 1.0F};
