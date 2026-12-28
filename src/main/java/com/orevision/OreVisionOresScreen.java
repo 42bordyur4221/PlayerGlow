@@ -15,6 +15,8 @@ public class OreVisionOresScreen extends Screen {
     private static final int WHITE = 0xFFF3F7FC;
     private static final int MUTED = 0xFF91A5BC;
     private boolean draggingRange;
+    private int selectedColorIndex = -1;
+    private int paletteX, paletteY;
 
     public OreVisionOresScreen(Screen parent) {
         super(Component.literal("OreVision — настройки руд"));
@@ -22,7 +24,7 @@ public class OreVisionOresScreen extends Screen {
     }
     @Override protected void init() { clearWidgets(); }
     private int px() { return Math.max(8, width / 2 - 250); }
-    private int py() { return Math.max(8, height / 2 - 160); }
+    private int py() { return Math.max(8, height / 2 - 170); }
     private boolean inside(double mx, double my, int x, int y, int w, int h) {
         return mx >= x && mx <= x + w && my >= y && my <= y + h;
     }
@@ -55,25 +57,41 @@ public class OreVisionOresScreen extends Screen {
         int color = OreVisionConfig.oreColors[index] & 0xFFFFFF;
         g.fill(x + 195, y, x + 229, y + 27, PANEL_LIGHT);
         g.fill(x + 204, y + 6, x + 220, y + 21, 0xFF000000 | color);
-        g.drawString(font, Component.literal("Цвет"), x + 234, y + 9, MUTED, false);
+        g.fill(x + 195, y, x + 198, y + 27, selectedColorIndex == index ? ACCENT : LINE);
     }
     private int nextColor(int color) {
         for (int i = 0; i < COLOR_OPTIONS.length; i++)
             if (COLOR_OPTIONS[i] == color) return COLOR_OPTIONS[(i + 1) % COLOR_OPTIONS.length];
         return COLOR_OPTIONS[0];
     }
-    private int nextRange() {
-        for (int i = 0; i < RANGE_OPTIONS.length; i++)
-            if (RANGE_OPTIONS[i] == OreVisionConfig.oreRange) return RANGE_OPTIONS[(i + 1) % RANGE_OPTIONS.length];
-        return RANGE_OPTIONS[0];
+    private void drawColorPalette(GuiGraphics g, int mx, int my) {
+        if (selectedColorIndex < 0) return;
+        int paletteW = 112, paletteH = 60;
+        g.fill(paletteX - 3, paletteY - 3, paletteX + paletteW + 3, paletteY + paletteH + 3, 0xF508111D);
+        g.fill(paletteX - 3, paletteY - 3, paletteX + paletteW + 3, paletteY, ACCENT);
+        g.fill(paletteX - 3, paletteY + paletteH, paletteX + paletteW + 3, paletteY + paletteH + 3, LINE);
+        for (int i = 0; i < COLOR_OPTIONS.length; i++) {
+            int cx = paletteX + 5 + (i % 4) * 27;
+            int cy = paletteY + 5 + (i / 4) * 27;
+            int color = 0xFF000000 | COLOR_OPTIONS[i];
+            g.fill(cx - 2, cy - 2, cx + 20, cy + 20, i == selectedColorIndex ? ACCENT : LINE);
+            g.fill(cx, cy, cx + 16, cy + 16, color);
+            if (OreVisionConfig.oreColors[selectedColorIndex] == COLOR_OPTIONS[i])
+                g.fill(cx + 5, cy + 5, cx + 11, cy + 11, 0xFFFFFFFF);
+        }
+    }
+    private void openColorPalette(int index, int rowX, int rowY) {
+        selectedColorIndex = index;
+        paletteX = Math.max(px() + 12, Math.min(rowX + 190, px() + 500 - 124));
+        paletteY = Math.max(py() + 58, Math.min(rowY + 30, py() + 340 - 76));
     }
     @Override
     public void render(GuiGraphics g, int mx, int my, float partialTick) {
         renderBlurredBackground(partialTick);
         g.fill(0, 0, width, height, 0x66050A12);
         int x = px(), y = py();
-        g.fill(x + 4, y + 5, x + 504, y + 325, 0x55000000);
-        g.fill(x, y, x + 500, y + 320, PANEL);
+        g.fill(x + 4, y + 5, x + 504, y + 345, 0x55000000);
+        g.fill(x, y, x + 500, y + 340, PANEL);
         g.fill(x, y, x + 500, y + 3, ACCENT);
         g.drawString(font, Component.literal("OreVision  /  РУДЫ"), x + 18, y + 14, WHITE, false);
         g.drawString(font, Component.literal("ВЫБЕРИ РУДЫ, ДАЛЬНОСТЬ И ЦВЕТ КОНТУРА"), x + 18, y + 32, MUTED, false);
@@ -85,13 +103,31 @@ public class OreVisionOresScreen extends Screen {
             int row = i % 5;
             oreRow(g, i, col == 0 ? left : right, startY + row * 31, mx, my);
         }
-        control(g, x + 382, y + 286, 100, 24, "← Назад", mx, my, false, ACCENT);
+        control(g, x + 382, y + 302, 100, 24, "← Назад", mx, my, false, ACCENT);
+        drawColorPalette(g, mx, my);
     }
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (button != 0) return super.mouseClicked(mx, my, button);
         int x = px(), y = py();
-        if (inside(mx, my, x + 382, y + 286, 100, 24)) { if (minecraft != null) minecraft.setScreen(parent); return true; }
+        if (selectedColorIndex >= 0) {
+            if (inside(mx, my, paletteX, paletteY, 112, 60)) {
+                int col = (int)((mx - paletteX - 5) / 27);
+                int row = (int)((my - paletteY - 5) / 27);
+                if (col >= 0 && col < 4 && row >= 0 && row < 2) {
+                    int option = row * 4 + col;
+                    if (option < COLOR_OPTIONS.length) {
+                        OreVisionConfig.oreColors[selectedColorIndex] = COLOR_OPTIONS[option];
+                        OreVisionConfig.save();
+                    }
+                }
+                selectedColorIndex = -1;
+                return true;
+            }
+            selectedColorIndex = -1;
+            return true;
+        }
+        if (inside(mx, my, x + 382, y + 302, 100, 24)) { if (minecraft != null) minecraft.setScreen(parent); return true; }
         if (inside(mx, my, x + 18, y + 57, 464, 34)) {
             draggingRange = true;
             setRangeFromMouse(mx);
@@ -107,8 +143,7 @@ public class OreVisionOresScreen extends Screen {
                 return true;
             }
             if (inside(mx, my, rowX + 195, rowY, 34, 27)) {
-                OreVisionConfig.oreColors[i] = nextColor(OreVisionConfig.oreColors[i]);
-                OreVisionConfig.save();
+                openColorPalette(i, rowX, rowY);
                 return true;
             }
         }
