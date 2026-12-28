@@ -141,7 +141,10 @@ public final class OreVisionRenderer {
                     color = OreVisionConfig.passiveMobsEspColor;
                 }
 
-                Vec3 start = camera;
+                // Anchor the visible start just in front of the camera on its exact forward axis.
+                // Every point on this axis projects to the screen center (crosshair), unlike
+                // using a world-space offset that can drift when camera-bob/shake is active.
+                Vec3 start = camera.add(view.scale(0.35));
                 Vec3 end = target.getPosition(tracerPartial).add(0.0, target.getBbHeight() * 0.5, 0.0);
                 Vec3 direction = end.subtract(start);
                 if (direction.lengthSqr() < 1.0E-5) continue;
