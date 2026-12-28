@@ -63,6 +63,7 @@ public final class OreVisionRenderer {
             }
         }
 
+        List<LivingEntity> labelTargets = new ArrayList<>();
         if (OreVisionConfig.playersEnabled) {
             for (Player target : mc.level.players()) {
                 if (target == mc.player || !target.isAlive()) continue;
@@ -71,7 +72,7 @@ public final class OreVisionRenderer {
                 int color = OreVisionConfig.playerEspColor;
                 LevelRenderer.renderLineBox(pose, lines, target.getBoundingBox().inflate(0.04),
                     red(color), green(color), blue(color), 1.0F);
-                renderEspLabel(mc, pose, buffers, target, camera, event.getPartialTick().getGameTimeDeltaPartialTick(false), distance);
+                labelTargets.add(target);
             }
         }
 
@@ -84,10 +85,16 @@ public final class OreVisionRenderer {
                 int color = OreVisionConfig.mobEspColor;
                 LevelRenderer.renderLineBox(pose, lines, target.getBoundingBox().inflate(0.04),
                     red(color), green(color), blue(color), 1.0F);
-                renderEspLabel(mc, pose, buffers, target, camera, event.getPartialTick().getGameTimeDeltaPartialTick(false), distance);
+                labelTargets.add(target);
             }
         }
 
+        // Flush line geometry before requesting text render types from the same buffer source.
+        buffers.endBatch(type);
+        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        for (LivingEntity target : labelTargets) {
+            renderEspLabel(mc, pose, buffers, target, camera, partialTick, mc.player.distanceTo(target));
+        }
         buffers.endBatch();
         pose.popPose();
     }
