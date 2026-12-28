@@ -1,4 +1,6 @@
 {
   "key.categories.orevision": "OreVision",
-  "key.orevision.open_menu": "Открыть меню OreVision"
+  "key.orevision.open_menu": "Открыть меню OreVision",
+  "key.orevision.toggle_xray": "Переключить X-Ray",
+  "key.orevision.toggle_esp": "Переключить ESP игроков"
 }
