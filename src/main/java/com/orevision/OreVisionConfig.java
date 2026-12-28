@@ -15,6 +15,11 @@ public final class OreVisionConfig {
     public static boolean mobsEnabled = false;
     public static int outlineWidth = 2;
     public static int oreRange = 32;
+    public static int espRange = 48;
+    public static boolean espShowNames = true;
+    public static boolean espShowDistance = true;
+    public static int playerEspColor = 0xFF4040;
+    public static int mobEspColor = 0xB060FF;
     public static final String[] ORE_NAMES = {"Алмаз", "Изумруд", "Золото", "Железо", "Медь", "Редстоун", "Лазурит", "Уголь", "Кварц", "Древние обломки"};
     public static final String[] ORE_KEYS = {"diamond", "emerald", "gold", "iron", "copper", "redstone", "lapis", "coal", "quartz", "ancient_debris"};
     public static final int[] DEFAULT_ORE_COLORS = {0x26F2FF, 0x33FF40, 0xFFD21A, 0xD9D9D9, 0xFF7326, 0xFF2929, 0x3359FF, 0x666666, 0xFFFFFF, 0xA64026};
@@ -38,6 +43,11 @@ public final class OreVisionConfig {
             mobsEnabled = Boolean.parseBoolean(p.getProperty("mobs.enabled", "false"));
             outlineWidth = Math.max(1, Math.min(5, Integer.parseInt(p.getProperty("outline.width", "2"))));
             oreRange = clampRange(Integer.parseInt(p.getProperty("ore.range", "32")));
+            espRange = clampEspRange(Integer.parseInt(p.getProperty("esp.range", "48")));
+            espShowNames = Boolean.parseBoolean(p.getProperty("esp.show_names", "true"));
+            espShowDistance = Boolean.parseBoolean(p.getProperty("esp.show_distance", "true"));
+            playerEspColor = parseColor(p.getProperty("esp.player_color", "FF4040"), 0xFF4040);
+            mobEspColor = parseColor(p.getProperty("esp.mob_color", "B060FF"), 0xB060FF);
             for (int i = 0; i < ORE_NAMES.length; i++) {
                 oreEnabled[i] = Boolean.parseBoolean(p.getProperty("ore." + ORE_KEYS[i] + ".enabled", "true"));
                 try { oreColors[i] = Integer.parseInt(p.getProperty("ore." + ORE_KEYS[i] + ".color", Integer.toString(DEFAULT_ORE_COLORS[i])), 16); }
@@ -48,6 +58,11 @@ public final class OreVisionConfig {
         }
     }
     public static int clampRange(int value) { return Math.max(16, Math.min(48, value)); }
+    public static int clampEspRange(int value) { return Math.max(16, Math.min(96, value)); }
+    private static int parseColor(String value, int fallback) {
+        try { return Integer.parseInt(value, 16) & 0xFFFFFF; }
+        catch (NumberFormatException ignored) { return fallback; }
+    }
     public static void save() {
         Properties p = new Properties();
         p.setProperty("xray.enabled", Boolean.toString(xrayEnabled));
@@ -55,6 +70,11 @@ public final class OreVisionConfig {
         p.setProperty("mobs.enabled", Boolean.toString(mobsEnabled));
         p.setProperty("outline.width", Integer.toString(outlineWidth));
         p.setProperty("ore.range", Integer.toString(oreRange));
+        p.setProperty("esp.range", Integer.toString(espRange));
+        p.setProperty("esp.show_names", Boolean.toString(espShowNames));
+        p.setProperty("esp.show_distance", Boolean.toString(espShowDistance));
+        p.setProperty("esp.player_color", String.format("%06X", playerEspColor & 0xFFFFFF));
+        p.setProperty("esp.mob_color", String.format("%06X", mobEspColor & 0xFFFFFF));
         for (int i = 0; i < ORE_NAMES.length; i++) {
             p.setProperty("ore." + ORE_KEYS[i] + ".enabled", Boolean.toString(oreEnabled[i]));
             p.setProperty("ore." + ORE_KEYS[i] + ".color", String.format("%06X", oreColors[i] & 0xFFFFFF));
