@@ -11,7 +11,7 @@ import java.util.Properties;
 /** Named presets for module activation. Detailed module settings remain untouched. */
 public final class OreVisionProfileManager {
     private static final Path FILE = FMLPaths.CONFIGDIR.get().resolve("orevision-profiles.properties");
-    private static final String[] MODULE_IDS = {"xray", "player_esp", "mob_esp"};
+    private static final String[] MODULE_IDS = {"xray", "player_esp", "mob_esp", "tracers", "coordinates_hud", "armor_hud", "potion_hud"};
 
     private OreVisionProfileManager() {}
 
