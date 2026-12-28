@@ -54,7 +54,7 @@ public class OreVisionOresScreen extends Screen {
 
     private Component rangeLabel() { return Component.literal("Дальность руды: " + OreVisionConfig.oreRange + " блоков"); }
     private Component enabledLabel(int i) { return Component.literal((OreVisionConfig.oreEnabled[i] ? "§a✓ " : "§c✗ ") + OreVisionConfig.ORE_NAMES[i]); }
-    private Component colorLabel(int i) { return Component.literal("§x" + String.format("%06X", OreVisionConfig.oreColors[i] & 0xFFFFFF) + "Цвет"); }
+    private Component colorLabel(int i) { return Component.literal("#" + String.format("%06X", OreVisionConfig.oreColors[i] & 0xFFFFFF)); }
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float partialTick) {
