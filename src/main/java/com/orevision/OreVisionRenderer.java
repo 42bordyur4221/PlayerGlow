@@ -117,53 +117,6 @@ public final class OreVisionRenderer {
         // Finish ESP/X-Ray geometry before switching the shared BufferSource to tracer ribbons.
         buffers.endBatch(type);
 
-        if (OreVisionConfig.tracersEnabled) {
-            RenderType tracerType = createTracerRibbon();
-            VertexConsumer tracerLines = buffers.getBuffer(tracerType);
-            // Draw tracers as camera-facing colored ribbons instead of GL_LINES.
-            // This avoids driver/shader line-width inconsistencies and keeps them visible
-            // even when the camera or player is moving.
-            float tracerPartial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
-            org.joml.Vector3f look = event.getCamera().getLookVector();
-            Vec3 view = new Vec3(look.x(), look.y(), look.z());
-            AABB tracerArea = mc.player.getBoundingBox().inflate(OreVisionConfig.espRange);
-            for (LivingEntity target : mc.level.getEntitiesOfClass(LivingEntity.class, tracerArea,
-                    entity -> entity.isAlive() && entity != mc.player
-                            && mc.player.distanceTo(entity) <= OreVisionConfig.espRange)) {
-                int color;
-                if (target instanceof Player) {
-                    color = OreVisionConfig.playerEspColor;
-                } else if (target instanceof Enemy) {
-                    color = OreVisionConfig.hostileMobsEspColor;
-                } else if (target instanceof NeutralMob) {
-                    color = OreVisionConfig.neutralMobsEspColor;
-                } else {
-                    color = OreVisionConfig.passiveMobsEspColor;
-                }
-
-                // Anchor the visible start just in front of the camera on its exact forward axis.
-                // Every point on this axis projects to the screen center (crosshair), unlike
-                // using a world-space offset that can drift when camera-bob/shake is active.
-                Vec3 start = camera.add(view.scale(0.35));
-                Vec3 end = target.getPosition(tracerPartial).add(0.0, target.getBbHeight() * 0.5, 0.0);
-                Vec3 direction = end.subtract(start);
-                if (direction.lengthSqr() < 1.0E-5) continue;
-                Vec3 side = direction.cross(view).normalize().scale(0.0035);
-                if (side.lengthSqr() < 1.0E-6) {
-                    side = direction.cross(new Vec3(0.0, 1.0, 0.0)).normalize().scale(0.004);
-                }
-                if (side.lengthSqr() < 1.0E-6) continue;
-
-                Vec3 a = start.subtract(side);
-                Vec3 b = start.add(side);
-                Vec3 c = end.add(side);
-                Vec3 d = end.subtract(side);
-                addRibbonVertex(tracerLines, pose, a, color);
-                addRibbonVertex(tracerLines, pose, b, color);
-                addRibbonVertex(tracerLines, pose, c, color);
-                addRibbonVertex(tracerLines, pose, d, color);
-            }
-        }
 
         if (OreVisionConfig.tracersEnabled) buffers.endBatch();
         float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
