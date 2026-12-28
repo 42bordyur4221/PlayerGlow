@@ -32,6 +32,64 @@ public final class OreVisionHudRenderer {
         if (OreVisionConfig.coordinatesHudEnabled) drawCoordinates(g, mc);
         if (OreVisionConfig.armorHudEnabled) drawArmor(g, mc, height);
         if (OreVisionConfig.potionHudEnabled) drawPotions(g, mc, width);
+        if (OreVisionConfig.tracersEnabled) drawTracers(g, mc, width, height);
+    }
+
+    /**
+     * Tracers are drawn in the GUI layer rather than the world layer.
+     * Their start point is therefore always the fixed screen center/crosshair,
+     * independent of camera bob, roll, or shake effects.
+     */
+    private static void drawTracers(GuiGraphics g, Minecraft mc, int width, int height) {
+        if (mc.level == null || mc.player == null) return;
+        var camera = mc.gameRenderer.getMainCamera();
+        var cameraPos = camera.getPosition();
+        var look = camera.getLookVector();
+        var up = camera.getUpVector();
+        var left = camera.getLeftVector();
+        float partial = mc.getFrameTime();
+        double fov = Math.toRadians(mc.options.fov().get());
+        double focal = (height * 0.5) / Math.tan(fov * 0.5);
+        double centerX = width * 0.5;
+        double centerY = height * 0.5;
+        var area = mc.player.getBoundingBox().inflate(OreVisionConfig.espRange);
+
+        for (var target : mc.level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, area,
+                entity -> entity.isAlive() && entity != mc.player
+                        && mc.player.distanceTo(entity) <= OreVisionConfig.espRange)) {
+            int color;
+            if (target instanceof net.minecraft.world.entity.player.Player) {
+                color = OreVisionConfig.playerEspColor;
+            } else if (target instanceof net.minecraft.world.entity.monster.Enemy) {
+                color = OreVisionConfig.hostileMobsEspColor;
+            } else if (target instanceof net.minecraft.world.entity.NeutralMob) {
+                color = OreVisionConfig.neutralMobsEspColor;
+            } else {
+                color = OreVisionConfig.passiveMobsEspColor;
+            }
+
+            var pos = target.getPosition(partial).add(0.0, target.getBbHeight() * 0.5, 0.0);
+            var relative = pos.subtract(cameraPos);
+            double depth = relative.dot(new net.minecraft.world.phys.Vec3(look.x(), look.y(), look.z()));
+            if (depth <= 0.05) continue;
+
+            double screenX = centerX - relative.dot(new net.minecraft.world.phys.Vec3(left.x(), left.y(), left.z())) * focal / depth;
+            double screenY = centerY - relative.dot(new net.minecraft.world.phys.Vec3(up.x(), up.y(), up.z())) * focal / depth;
+            if (!Double.isFinite(screenX) || !Double.isFinite(screenY)) continue;
+            drawTracerLine(g, centerX, centerY, screenX, screenY, color);
+        }
+    }
+
+    private static void drawTracerLine(GuiGraphics g, double x1, double y1, double x2, double y2, int color) {
+        double dx = x2 - x1;
+        double dy = y2 - y1;
+        double length = Math.sqrt(dx * dx + dy * dy);
+        if (length < 1.0 || length > 100000.0) return;
+        g.pose().pushPose();
+        g.pose().translate(x1, y1, 0.0);
+        g.pose().mulPose(com.mojang.math.Axis.ZP.rotation((float) Math.atan2(dy, dx)));
+        g.fill(0, -1, (int) length, 1, 0xFF000000 | (color & 0xFFFFFF));
+        g.pose().popPose();
     }
 
     private static void drawCoordinates(GuiGraphics g, Minecraft mc) {
