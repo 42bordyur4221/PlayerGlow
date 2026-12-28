@@ -80,12 +80,12 @@ public class OreVisionScreen extends Screen {
         g.drawString(font, Component.literal("OreVision"), x + 16, y + 14, WHITE, false);
         g.drawString(font, Component.literal("CLIENT CONTROL CENTER"), x + 100, y + 17, MUTED, false);
         g.drawString(font, Component.literal("NEOFORGE 1.21.1"), x + 322, y + 17, ACCENT, false);
-        g.drawString(font, Component.literal("РАЗДЕЛЫ"), x + 23, y + 59, MUTED, false);
+        g.drawString(font, Component.literal("РАЗДЕЛЫ"), x + 69 - font.width("РАЗДЕЛЫ") / 2, y + 59, MUTED, false);
 
-        drawControl(g, x + 18, y + 78, 96, 25, "⌂  Главная", mx, my, page == Page.HOME, false);
-        drawControl(g, x + 18, y + 108, 96, 25, "◈  X-Ray", mx, my, page == Page.XRAY, false);
-        drawControl(g, x + 18, y + 138, 96, 25, "☷  ESP", mx, my, false, false);
-        drawControl(g, x + 18, y + 168, 96, 25, "◇  Руды", mx, my, false, false);
+        drawControl(g, x + 21, y + 78, 96, 25, "⌂  Главная", mx, my, page == Page.HOME, false);
+        drawControl(g, x + 21, y + 108, 96, 25, "◈  X-Ray", mx, my, page == Page.XRAY, false);
+        drawControl(g, x + 21, y + 138, 96, 25, "☷  ESP", mx, my, false, false);
+        drawControl(g, x + 21, y + 168, 96, 25, "◇  Руды", mx, my, false, false);
 
         int cx = x + 144;
         if (page == Page.HOME) {
