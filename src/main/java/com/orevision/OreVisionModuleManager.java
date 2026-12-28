@@ -27,6 +27,15 @@ public final class OreVisionModuleManager {
         MODULES.add(new OreVisionModule("tracers", "Tracers", "Линии от центра экрана к игрокам и мобам",
             OreVisionModule.Category.VISUALS, () -> OreVisionConfig.tracersEnabled,
             value -> OreVisionConfig.tracersEnabled = value, null));
+        MODULES.add(new OreVisionModule("coordinates_hud", "Координаты", "Координаты и направление игрока на экране",
+            OreVisionModule.Category.HUD, () -> OreVisionConfig.coordinatesHudEnabled,
+            value -> OreVisionConfig.coordinatesHudEnabled = value, null));
+        MODULES.add(new OreVisionModule("armor_hud", "Броня HUD", "Состояние прочности надетой брони",
+            OreVisionModule.Category.HUD, () -> OreVisionConfig.armorHudEnabled,
+            value -> OreVisionConfig.armorHudEnabled = value, null));
+        MODULES.add(new OreVisionModule("potion_hud", "Эффекты HUD", "Активные эффекты и оставшееся время",
+            OreVisionModule.Category.HUD, () -> OreVisionConfig.potionHudEnabled,
+            value -> OreVisionConfig.potionHudEnabled = value, null));
         registered = true;
     }
 
