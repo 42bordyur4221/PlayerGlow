@@ -84,8 +84,8 @@ public final class OreVisionHudEditorScreen extends Screen {
     private int[] position(String id) {
         return switch (id) {
             case "coordinates" -> new int[]{OreVisionConfig.hudCoordinatesX, OreVisionConfig.hudCoordinatesY};
-            case "armor" -> new int[]{OreVisionConfig.hudArmorX, OreVisionConfig.hudArmorY < 0 ? height - 92 : OreVisionConfig.hudArmorY};
-            default -> new int[]{OreVisionConfig.hudPotionsX < 0 ? width - 190 : OreVisionConfig.hudPotionsX, OreVisionConfig.hudPotionsY};
+            case "armor" -> new int[]{OreVisionConfig.hudArmorX, OreVisionConfig.hudArmorY < 0 ? height - scaled(92, OreVisionConfig.hudArmorScale) : OreVisionConfig.hudArmorY};
+            default -> new int[]{OreVisionConfig.hudPotionsX < 0 ? width - scaled(182, OreVisionConfig.hudPotionsScale) - 8 : OreVisionConfig.hudPotionsX, OreVisionConfig.hudPotionsY};
         };
     }
 
