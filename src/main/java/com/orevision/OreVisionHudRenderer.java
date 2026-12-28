@@ -48,7 +48,7 @@ public final class OreVisionHudRenderer {
         // Minecraft's camera looks along local -Z. Transform world positions
         // by the inverse camera rotation to get stable camera-space coordinates.
         var inverseRotation = new org.joml.Quaternionf(camera.rotation()).conjugate();
-        float partial = mc.getFrameTime();
+        float partial = 1.0F;
         double fov = Math.toRadians(mc.options.fov().get());
         double focal = (height * 0.5) / Math.tan(fov * 0.5);
         double centerX = width * 0.5;
