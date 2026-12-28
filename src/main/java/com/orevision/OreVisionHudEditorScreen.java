@@ -48,30 +48,36 @@ public final class OreVisionHudEditorScreen extends Screen {
     }
 
     private void drawCoordinates(GuiGraphics g, int mx, int my) {
-        drawWidget(g, "coordinates", "XYZ  120.5 / 64.0 / -38.2",
-            OreVisionConfig.hudCoordinatesX, OreVisionConfig.hudCoordinatesY, 174, 34, mx, my);
+        int w = scaled(174, OreVisionConfig.hudCoordinatesScale), h = scaled(34, OreVisionConfig.hudCoordinatesScale);
+        drawWidget(g, "coordinates", "XYZ  120.5 / 64.0 / -38.2  (" + OreVisionConfig.hudCoordinatesScale + "%)",
+            OreVisionConfig.hudCoordinatesX, OreVisionConfig.hudCoordinatesY, w, h, mx, my);
     }
 
     private void drawArmor(GuiGraphics g, int mx, int my) {
-        int y = OreVisionConfig.hudArmorY < 0 ? height - 92 : OreVisionConfig.hudArmorY;
-        drawWidget(g, "armor", "Броня  •  92%  78%  64%", OreVisionConfig.hudArmorX, y, 174, 34, mx, my);
+        int y = OreVisionConfig.hudArmorY < 0 ? height - scaled(92, OreVisionConfig.hudArmorScale) : OreVisionConfig.hudArmorY;
+        int w = scaled(174, OreVisionConfig.hudArmorScale), h = scaled(34, OreVisionConfig.hudArmorScale);
+        drawWidget(g, "armor", "Броня  •  92%  78%  64%  (" + OreVisionConfig.hudArmorScale + "%)", OreVisionConfig.hudArmorX, y, w, h, mx, my);
     }
 
     private void drawPotions(GuiGraphics g, int mx, int my) {
-        int x = OreVisionConfig.hudPotionsX < 0 ? width - 190 : OreVisionConfig.hudPotionsX;
-        drawWidget(g, "potions", "Скорость  1:24  •  Сила  0:48", x, OreVisionConfig.hudPotionsY, 182, 34, mx, my);
+        int w = scaled(182, OreVisionConfig.hudPotionsScale), h = scaled(34, OreVisionConfig.hudPotionsScale);
+        int x = OreVisionConfig.hudPotionsX < 0 ? width - w - 8 : OreVisionConfig.hudPotionsX;
+        drawWidget(g, "potions", "Скорость  1:24  •  Сила  0:48  (" + OreVisionConfig.hudPotionsScale + "%)", x, OreVisionConfig.hudPotionsY, w, h, mx, my);
     }
+
+    private int scaled(int value, int scale) { return Math.round(value * scale / 100.0F); }
 
     private boolean inside(double mx, double my, int x, int y, int w, int h) {
         return mx >= x && mx <= x + w && my >= y && my <= y + h;
     }
 
     private String hitWidget(double mx, double my) {
-        if (inside(mx, my, OreVisionConfig.hudCoordinatesX, OreVisionConfig.hudCoordinatesY, 174, 34)) return "coordinates";
-        int ay = OreVisionConfig.hudArmorY < 0 ? height - 92 : OreVisionConfig.hudArmorY;
-        if (inside(mx, my, OreVisionConfig.hudArmorX, ay, 174, 34)) return "armor";
-        int px = OreVisionConfig.hudPotionsX < 0 ? width - 190 : OreVisionConfig.hudPotionsX;
-        if (inside(mx, my, px, OreVisionConfig.hudPotionsY, 182, 34)) return "potions";
+        if (inside(mx, my, OreVisionConfig.hudCoordinatesX, OreVisionConfig.hudCoordinatesY, scaled(174, OreVisionConfig.hudCoordinatesScale), scaled(34, OreVisionConfig.hudCoordinatesScale))) return "coordinates";
+        int ay = OreVisionConfig.hudArmorY < 0 ? height - scaled(92, OreVisionConfig.hudArmorScale) : OreVisionConfig.hudArmorY;
+        if (inside(mx, my, OreVisionConfig.hudArmorX, ay, scaled(174, OreVisionConfig.hudArmorScale), scaled(34, OreVisionConfig.hudArmorScale))) return "armor";
+        int pw = scaled(182, OreVisionConfig.hudPotionsScale);
+        int px = OreVisionConfig.hudPotionsX < 0 ? width - pw - 8 : OreVisionConfig.hudPotionsX;
+        if (inside(mx, my, px, OreVisionConfig.hudPotionsY, pw, scaled(34, OreVisionConfig.hudPotionsScale))) return "potions";
         return null;
     }
 
@@ -91,6 +97,7 @@ public final class OreVisionHudEditorScreen extends Screen {
                 OreVisionConfig.hudCoordinatesX = 7; OreVisionConfig.hudCoordinatesY = 7;
                 OreVisionConfig.hudArmorX = 7; OreVisionConfig.hudArmorY = -1;
                 OreVisionConfig.hudPotionsX = -1; OreVisionConfig.hudPotionsY = 7;
+                OreVisionConfig.hudCoordinatesScale = 100; OreVisionConfig.hudArmorScale = 100; OreVisionConfig.hudPotionsScale = 100;
                 OreVisionConfig.save();
                 return true;
             }
@@ -107,9 +114,10 @@ public final class OreVisionHudEditorScreen extends Screen {
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
         if (dragging == null || button != 0) return super.mouseDragged(mx, my, button, dx, dy);
-        int w = dragging.equals("potions") ? 182 : 174;
+        int w = dragging.equals("potions") ? scaled(182, OreVisionConfig.hudPotionsScale) : dragging.equals("armor") ? scaled(174, OreVisionConfig.hudArmorScale) : scaled(174, OreVisionConfig.hudCoordinatesScale);
         int x = Math.max(0, Math.min(width - w, (int) mx - dragOffsetX));
-        int y = Math.max(0, Math.min(height - 58, (int) my - dragOffsetY));
+        int h = dragging.equals("potions") ? scaled(34, OreVisionConfig.hudPotionsScale) : dragging.equals("armor") ? scaled(34, OreVisionConfig.hudArmorScale) : scaled(34, OreVisionConfig.hudCoordinatesScale);
+        int y = Math.max(0, Math.min(height - h, (int) my - dragOffsetY));
 
         // Holding either Shift key locks the widget's horizontal position.
         // Read the current position so Shift can also be pressed mid-drag.
@@ -130,6 +138,20 @@ public final class OreVisionHudEditorScreen extends Screen {
     public boolean mouseReleased(double mx, double my, int button) {
         if (button == 0 && dragging != null) { dragging = null; return true; }
         return super.mouseReleased(mx, my, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double horizontalAmount, double verticalAmount) {
+        String target = hitWidget(mx, my);
+        if (target == null || verticalAmount == 0) return super.mouseScrolled(mx, my, horizontalAmount, verticalAmount);
+        int delta = verticalAmount > 0 ? 5 : -5;
+        switch (target) {
+            case "coordinates" -> OreVisionConfig.hudCoordinatesScale = OreVisionConfig.clampHudScale(OreVisionConfig.hudCoordinatesScale + delta);
+            case "armor" -> OreVisionConfig.hudArmorScale = OreVisionConfig.clampHudScale(OreVisionConfig.hudArmorScale + delta);
+            case "potions" -> OreVisionConfig.hudPotionsScale = OreVisionConfig.clampHudScale(OreVisionConfig.hudPotionsScale + delta);
+        }
+        OreVisionConfig.save();
+        return true;
     }
 
     @Override public void onClose() { if (minecraft != null) minecraft.setScreen(parent); }
