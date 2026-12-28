@@ -1,9 +1,9 @@
 package com.orevision;
 
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 
 public class OreVisionScreen extends Screen {
     private final Screen parent;
@@ -11,11 +11,15 @@ public class OreVisionScreen extends Screen {
 
     private enum Page { HOME, XRAY }
 
-    private static final int BG = 0xF00D1420;
-    private static final int PANEL = 0xFF151F2E;
+    private static final int PANEL = 0xE9141E2D;
+    private static final int PANEL_LIGHT = 0xFF1D2A3B;
     private static final int MUTED = 0xFF91A5BC;
     private static final int ACCENT = 0xFF35C8F4;
-    private static final int LINE = 0xFF29394D;
+    private static final int LINE = 0xFF304258;
+    private static final int WHITE = 0xFFF3F7FC;
+
+    private int panelX() { return Math.max(8, width / 2 - 210); }
+    private int panelY() { return Math.max(8, height / 2 - 132); }
 
     public OreVisionScreen(Screen parent) {
         super(Component.literal("OreVision"));
@@ -24,106 +28,134 @@ public class OreVisionScreen extends Screen {
 
     @Override
     protected void init() {
+        // The main menu uses custom-drawn controls, not vanilla Button widgets.
         clearWidgets();
-        int panelX = Math.max(8, width / 2 - 190);
-        int panelY = Math.max(8, height / 2 - 118);
-        int sideX = panelX + 12;
-        int contentX = panelX + 132;
-        int top = panelY + 66;
-
-        addRenderableWidget(navButton("⌂  Главная", Page.HOME, sideX, panelY + 58));
-        addRenderableWidget(navButton("◈  X-Ray", Page.XRAY, sideX, panelY + 84));
-        addRenderableWidget(Button.builder(Component.literal("☷  ESP"), b -> {
-            if (minecraft != null) minecraft.setScreen(new OreVisionEspScreen(this));
-        }).bounds(sideX, panelY + 110, 104, 22).build());
-        addRenderableWidget(Button.builder(Component.literal("◇  Руды"), b -> {
-            if (minecraft != null) minecraft.setScreen(new OreVisionOresScreen(this));
-        }).bounds(sideX, panelY + 136, 104, 22).build());
-
-        if (page == Page.HOME) {
-            addRenderableWidget(toggleButton(xrayLabel(), contentX, top, 220, () -> {
-                OreVisionConfig.xrayEnabled = !OreVisionConfig.xrayEnabled;
-            }, this::xrayLabel));
-            addRenderableWidget(toggleButton(playersLabel(), contentX, top + 34, 220, () -> {
-                OreVisionConfig.playersEnabled = !OreVisionConfig.playersEnabled;
-            }, this::playersLabel));
-            addRenderableWidget(toggleButton(mobsLabel(), contentX, top + 68, 220, () -> {
-                OreVisionConfig.mobsEnabled = !OreVisionConfig.mobsEnabled;
-            }, this::mobsLabel));
-            addRenderableWidget(Button.builder(Component.literal("Открыть настройки ESP  →"), b -> {
-                if (minecraft != null) minecraft.setScreen(new OreVisionEspScreen(this));
-            }).bounds(contentX, top + 112, 220, 22).build());
-        } else {
-            addRenderableWidget(toggleButton(xrayLabel(), contentX, top, 220, () -> {
-                OreVisionConfig.xrayEnabled = !OreVisionConfig.xrayEnabled;
-            }, this::xrayLabel));
-            addRenderableWidget(Button.builder(widthLabel(), b -> {
-                OreVisionConfig.outlineWidth = OreVisionConfig.outlineWidth % 5 + 1;
-                OreVisionConfig.save();
-                b.setMessage(widthLabel());
-            }).bounds(contentX, top + 38, 220, 22).build());
-            addRenderableWidget(Button.builder(Component.literal("Настроить отображение руд  →"), b -> {
-                if (minecraft != null) minecraft.setScreen(new OreVisionOresScreen(this));
-            }).bounds(contentX, top + 76, 220, 22).build());
-        }
-
-        addRenderableWidget(Button.builder(Component.literal("Закрыть"), b -> onClose())
-            .bounds(contentX, panelY + 196, 220, 22).build());
     }
 
-    private Button navButton(String text, Page target, int x, int y) {
-        return Button.builder(Component.literal((page == target ? "» " : "  ") + text), b -> {
-            page = target;
-            init();
-        }).bounds(x, y, 104, 22).build();
+    private boolean inside(double mx, double my, int x, int y, int w, int h) {
+        return mx >= x && mx <= x + w && my >= y && my <= y + h;
     }
 
-    private Button toggleButton(Component label, int x, int y, int w, Runnable action,
-                                java.util.function.Supplier<Component> updatedLabel) {
-        return Button.builder(label, b -> {
-            action.run();
-            OreVisionConfig.save();
-            b.setMessage(updatedLabel.get());
-        }).bounds(x, y, w, 24).build();
+    private void drawControl(GuiGraphics g, int x, int y, int w, int h, String text,
+                             int mouseX, int mouseY, boolean active, boolean accent) {
+        boolean hover = inside(mouseX, mouseY, x, y, w, h);
+        int fill = active ? 0xFF203C50 : (hover ? 0xFF26364A : PANEL_LIGHT);
+        int edge = active || accent ? ACCENT : (hover ? 0xFF58718D : LINE);
+        g.fill(x, y, x + w, y + h, fill);
+        g.fill(x, y, x + 2, y + h, edge);
+        g.fill(x + w - 1, y, x + w, y + h, edge);
+        g.drawString(font, Component.literal(text), x + 10, y + (h - 8) / 2, active ? 0xFFFFFFFF : WHITE, false);
     }
 
-    private Component state(String name, boolean enabled) {
-        return Component.literal(name + "     " + (enabled ? "§a● ВКЛЮЧЕНО" : "§c● ВЫКЛЮЧЕНО"));
+    private void drawToggle(GuiGraphics g, int x, int y, int w, String name, boolean enabled,
+                            int mouseX, int mouseY) {
+        boolean hover = inside(mouseX, mouseY, x, y, w, 30);
+        g.fill(x, y, x + w, y + 30, hover ? 0xFF202F42 : PANEL_LIGHT);
+        g.fill(x, y, x + 2, y + 30, enabled ? ACCENT : LINE);
+        g.drawString(font, Component.literal(name), x + 12, y + 11, WHITE, false);
+        int sx = x + w - 58;
+        int sy = y + 7;
+        int sw = 46;
+        g.fill(sx, sy, sx + sw, sy + 16, enabled ? 0xFF176B83 : 0xFF394657);
+        g.fill(enabled ? sx + 31 : sx + 2, sy + 2, enabled ? sx + 44 : sx + 15, sy + 14,
+            enabled ? 0xFF7CE8FF : 0xFF9AA9B9);
     }
-
-    private Component xrayLabel() { return state("X-Ray", OreVisionConfig.xrayEnabled); }
-    private Component playersLabel() { return state("ESP игроков", OreVisionConfig.playersEnabled); }
-    private Component mobsLabel() { return state("ESP мобов", OreVisionConfig.mobsEnabled); }
-    private Component widthLabel() { return Component.literal("Толщина контура:  " + OreVisionConfig.outlineWidth); }
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float partialTick) {
-        renderBackground(g, mx, my, partialTick);
-        int x = Math.max(8, width / 2 - 190);
-        int y = Math.max(8, height / 2 - 118);
+        // Blur the world/menu first. The dim layer and glass panel are drawn afterwards,
+        // so the blur stays behind the interface instead of covering its controls.
+        renderBlurredBackground(partialTick);
+        g.fill(0, 0, width, height, 0x66050A12);
 
-        g.fill(x, y, x + 380, y + 236, BG);
-        g.fill(x, y, x + 380, y + 3, ACCENT);
-        g.fill(x + 10, y + 44, x + 370, y + 45, LINE);
-        g.fill(x + 120, y + 52, x + 121, y + 222, LINE);
-        g.fill(x + 10, y + 52, x + 112, y + 222, PANEL);
+        int x = panelX();
+        int y = panelY();
+        g.fill(x + 4, y + 5, x + 424, y + 269, 0x55000000);
+        g.fill(x, y, x + 420, y + 264, PANEL);
+        g.fill(x, y, x + 420, y + 3, ACCENT);
+        g.fill(x + 12, y + 48, x + 408, y + 49, LINE);
+        g.fill(x + 126, y + 58, x + 127, y + 248, LINE);
+        g.fill(x + 12, y + 58, x + 114, y + 248, 0xAA0C1420);
 
-        g.drawString(font, Component.literal("OreVision"), x + 14, y + 13, 0xFFFFFFFF, false);
-        g.drawString(font, Component.literal("CLIENT CONTROL CENTER"), x + 92, y + 16, MUTED, false);
-        g.drawString(font, Component.literal(page == Page.HOME ? "ОБЗОР" : "НАСТРОЙКИ X-RAY"),
-            x + 136, y + 54, ACCENT, false);
+        g.drawString(font, Component.literal("OreVision"), x + 16, y + 14, WHITE, false);
+        g.drawString(font, Component.literal("CLIENT CONTROL CENTER"), x + 100, y + 17, MUTED, false);
+        g.drawString(font, Component.literal("NEOFORGE 1.21.1"), x + 322, y + 17, ACCENT, false);
+        g.drawString(font, Component.literal("РАЗДЕЛЫ"), x + 23, y + 59, MUTED, false);
 
+        drawControl(g, x + 18, y + 78, 96, 25, "⌂  Главная", mx, my, page == Page.HOME, false);
+        drawControl(g, x + 18, y + 108, 96, 25, "◈  X-Ray", mx, my, page == Page.XRAY, false);
+        drawControl(g, x + 18, y + 138, 96, 25, "☷  ESP", mx, my, false, false);
+        drawControl(g, x + 18, y + 168, 96, 25, "◇  Руды", mx, my, false, false);
+
+        int cx = x + 144;
         if (page == Page.HOME) {
-            g.drawString(font, Component.literal("БЫСТРОЕ УПРАВЛЕНИЕ"), x + 136, y + 72, 0xFFFFFFFF, false);
-            g.drawString(font, Component.literal("Переключай функции прямо здесь."), x + 136, y + 164, MUTED, false);
+            g.drawString(font, Component.literal("ОБЗОР"), cx, y + 60, ACCENT, false);
+            g.drawString(font, Component.literal("БЫСТРОЕ УПРАВЛЕНИЕ"), cx, y + 78, WHITE, false);
+            drawToggle(g, cx, y + 98, 250, "X-Ray", OreVisionConfig.xrayEnabled, mx, my);
+            drawToggle(g, cx, y + 134, 250, "ESP игроков", OreVisionConfig.playersEnabled, mx, my);
+            drawToggle(g, cx, y + 170, 250, "ESP мобов", OreVisionConfig.mobsEnabled, mx, my);
+            g.drawString(font, Component.literal("Выбери функцию для быстрого переключения."), cx, y + 216, MUTED, false);
         } else {
-            g.drawString(font, Component.literal("КОНТУР РУД"), x + 136, y + 72, 0xFFFFFFFF, false);
-            g.drawString(font, Component.literal("Настрой X-Ray и толщину обводки."), x + 136, y + 164, MUTED, false);
+            g.drawString(font, Component.literal("НАСТРОЙКИ X-RAY"), cx, y + 60, ACCENT, false);
+            g.drawString(font, Component.literal("КОНТУР РУД"), cx, y + 78, WHITE, false);
+            drawToggle(g, cx, y + 98, 250, "X-Ray", OreVisionConfig.xrayEnabled, mx, my);
+            drawControl(g, cx, y + 138, 250, 30, "Толщина контура: " + OreVisionConfig.outlineWidth, mx, my, false, false);
+            drawControl(g, cx, y + 174, 250, 30, "Настройки отображения руд  →", mx, my, false, true);
+            g.drawString(font, Component.literal("Настрой видимость и стиль обводки."), cx, y + 216, MUTED, false);
         }
 
-        g.drawString(font, Component.literal("РАЗДЕЛЫ"), x + 20, y + 48, MUTED, false);
-        g.drawString(font, Component.literal("NeoForge 1.21.1"), x + 14, y + 218, MUTED, false);
+        drawControl(g, x + 306, y + 230, 96, 23, "Закрыть", mx, my, false, false);
         super.render(g, mx, my, partialTick);
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button != 0) return super.mouseClicked(mouseX, mouseY, button);
+        int x = panelX();
+        int y = panelY();
+
+        if (inside(mouseX, mouseY, x + 18, y + 78, 96, 25)) { page = Page.HOME; return true; }
+        if (inside(mouseX, mouseY, x + 18, y + 108, 96, 25)) { page = Page.XRAY; return true; }
+        if (inside(mouseX, mouseY, x + 18, y + 138, 96, 25)) {
+            if (minecraft != null) minecraft.setScreen(new OreVisionEspScreen(this));
+            return true;
+        }
+        if (inside(mouseX, mouseY, x + 18, y + 168, 96, 25)) {
+            if (minecraft != null) minecraft.setScreen(new OreVisionOresScreen(this));
+            return true;
+        }
+
+        int cx = x + 144;
+        if (page == Page.HOME) {
+            if (inside(mouseX, mouseY, cx, y + 98, 250, 30)) {
+                OreVisionConfig.xrayEnabled = !OreVisionConfig.xrayEnabled;
+            } else if (inside(mouseX, mouseY, cx, y + 134, 250, 30)) {
+                OreVisionConfig.playersEnabled = !OreVisionConfig.playersEnabled;
+            } else if (inside(mouseX, mouseY, cx, y + 170, 250, 30)) {
+                OreVisionConfig.mobsEnabled = !OreVisionConfig.mobsEnabled;
+            } else return closeIfClicked(mouseX, mouseY, x, y) || super.mouseClicked(mouseX, mouseY, button);
+            OreVisionConfig.save();
+            return true;
+        } else {
+            if (inside(mouseX, mouseY, cx, y + 98, 250, 30)) {
+                OreVisionConfig.xrayEnabled = !OreVisionConfig.xrayEnabled;
+            } else if (inside(mouseX, mouseY, cx, y + 138, 250, 30)) {
+                OreVisionConfig.outlineWidth = OreVisionConfig.outlineWidth % 5 + 1;
+            } else if (inside(mouseX, mouseY, cx, y + 174, 250, 30)) {
+                if (minecraft != null) minecraft.setScreen(new OreVisionOresScreen(this));
+                return true;
+            } else return closeIfClicked(mouseX, mouseY, x, y) || super.mouseClicked(mouseX, mouseY, button);
+            OreVisionConfig.save();
+            return true;
+        }
+    }
+
+    private boolean closeIfClicked(double mouseX, double mouseY, int x, int y) {
+        if (inside(mouseX, mouseY, x + 306, y + 230, 96, 23)) {
+            onClose();
+            return true;
+        }
+        return false;
     }
 
     @Override
