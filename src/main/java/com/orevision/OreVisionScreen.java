@@ -99,6 +99,7 @@ public class OreVisionScreen extends Screen {
         drawNavControl(g, x + 21, y + 138, 96, 25, "▦  Модули", mx, my, false);
         drawNavControl(g, x + 21, y + 168, 96, 25, "◇  Руды", mx, my, false);
         drawNavControl(g, x + 21, y + 198, 96, 25, "⌘  Клавиши", mx, my, false);
+        drawNavControl(g, x + 21, y + 228, 96, 25, "▣  HUD", mx, my, false);
 
         int cx = x + 144;
         if (page == Page.HOME) {
@@ -139,6 +140,10 @@ public class OreVisionScreen extends Screen {
         }
         if (inside(mouseX, mouseY, x + 21, y + 198, 96, 25)) {
             if (minecraft != null) minecraft.setScreen(new OreVisionKeybindScreen(this));
+            return true;
+        }
+        if (inside(mouseX, mouseY, x + 21, y + 228, 96, 25)) {
+            if (minecraft != null) minecraft.setScreen(new OreVisionHudEditorScreen(this));
             return true;
         }
 
