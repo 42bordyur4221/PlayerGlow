@@ -62,6 +62,15 @@ public class OreVisionEspScreen extends Screen {
         OreVisionConfig.espRange = 16 + (int)Math.round(ratio * 80);
         OreVisionConfig.save();
     }
+    private void colorControl(GuiGraphics g, int x, int y, int w, String label, int color, int mx, int my) {
+        boolean hover = inside(mx, my, x, y, w, 22);
+        g.fill(x, y, x + w, y + 22, hover ? 0xFF26364A : PANEL_LIGHT);
+        g.fill(x, y, x + 3, y + 22, ACCENT);
+        g.drawString(font, Component.literal(label), x + 10, y + 7, WHITE, false);
+        g.fill(x + w - 30, y + 3, x + w - 8, y + 19, LINE);
+        g.fill(x + w - 27, y + 6, x + w - 11, y + 16, 0xFF000000 | (color & 0xFFFFFF));
+    }
+
     private void mobCategory(GuiGraphics g, int x, int y, int w, String label,
                               boolean enabled, int color, int mx, int my) {
         boolean hover = inside(mx, my, x, y, w, 34);
