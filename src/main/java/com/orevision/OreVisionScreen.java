@@ -12,7 +12,7 @@ public class OreVisionScreen extends Screen {
     @Override
     protected void init() {
         int x = width / 2 - 100;
-        int y = height / 2 - 60;
+        int y = height / 2 - 72;
         addRenderableWidget(Button.builder(xrayLabel(), b -> {
             OreVisionConfig.xrayEnabled = !OreVisionConfig.xrayEnabled;
             OreVisionConfig.save(); b.setMessage(xrayLabel());
@@ -20,21 +20,26 @@ public class OreVisionScreen extends Screen {
         addRenderableWidget(Button.builder(playersLabel(), b -> {
             OreVisionConfig.playersEnabled = !OreVisionConfig.playersEnabled;
             OreVisionConfig.save(); b.setMessage(playersLabel());
-        }).bounds(x, y + 26, 200, 20).build());
+        }).bounds(x, y + 25, 200, 20).build());
+        addRenderableWidget(Button.builder(mobsLabel(), b -> {
+            OreVisionConfig.mobsEnabled = !OreVisionConfig.mobsEnabled;
+            OreVisionConfig.save(); b.setMessage(mobsLabel());
+        }).bounds(x, y + 50, 200, 20).build());
         addRenderableWidget(Button.builder(widthLabel(), b -> {
             OreVisionConfig.outlineWidth = OreVisionConfig.outlineWidth % 5 + 1;
             OreVisionConfig.save(); b.setMessage(widthLabel());
-        }).bounds(x, y + 52, 200, 20).build());
+        }).bounds(x, y + 75, 200, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose())
-            .bounds(x, y + 82, 200, 20).build());
+            .bounds(x, y + 105, 200, 20).build());
     }
-    private Component xrayLabel() { return Component.literal("X-Ray: " + (OreVisionConfig.xrayEnabled ? "ON" : "OFF")); }
-    private Component playersLabel() { return Component.literal("ESP игроков: " + (OreVisionConfig.playersEnabled ? "ON" : "OFF")); }
+    private Component xrayLabel() { return Component.literal("X-Ray (Mouse 5): " + (OreVisionConfig.xrayEnabled ? "ON" : "OFF")); }
+    private Component playersLabel() { return Component.literal("ESP игроков (Mouse 4): " + (OreVisionConfig.playersEnabled ? "ON" : "OFF")); }
+    private Component mobsLabel() { return Component.literal("ESP мобов: " + (OreVisionConfig.mobsEnabled ? "ON" : "OFF")); }
     private Component widthLabel() { return Component.literal("Толщина контура: " + OreVisionConfig.outlineWidth); }
     @Override
     public void render(GuiGraphics g, int mx, int my, float partialTick) {
         renderBackground(g, mx, my, partialTick);
-        g.drawCenteredString(font, title, width / 2, height / 2 - 88, 0xFFFFFF);
+        g.drawCenteredString(font, title, width / 2, height / 2 - 100, 0xFFFFFF);
         super.render(g, mx, my, partialTick);
     }
     @Override
