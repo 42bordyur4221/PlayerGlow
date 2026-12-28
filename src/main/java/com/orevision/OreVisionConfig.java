@@ -20,6 +20,12 @@ public final class OreVisionConfig {
     public static boolean espShowDistance = true;
     public static int playerEspColor = 0xFF4040;
     public static int mobEspColor = 0xB060FF;
+    public static boolean passiveMobsEspEnabled = true;
+    public static boolean neutralMobsEspEnabled = true;
+    public static boolean hostileMobsEspEnabled = true;
+    public static int passiveMobsEspColor = 0x45E879;
+    public static int neutralMobsEspColor = 0xFFD83D;
+    public static int hostileMobsEspColor = 0xFF4040;
     public static final String[] ORE_NAMES = {"Алмаз", "Изумруд", "Золото", "Железо", "Медь", "Редстоун", "Лазурит", "Уголь", "Кварц", "Древние обломки"};
     public static final String[] ORE_KEYS = {"diamond", "emerald", "gold", "iron", "copper", "redstone", "lapis", "coal", "quartz", "ancient_debris"};
     public static final int[] DEFAULT_ORE_COLORS = {0x26F2FF, 0x33FF40, 0xFFD21A, 0xD9D9D9, 0xFF7326, 0xFF2929, 0x3359FF, 0x666666, 0xFFFFFF, 0xA64026};
@@ -48,6 +54,13 @@ public final class OreVisionConfig {
             espShowDistance = Boolean.parseBoolean(p.getProperty("esp.show_distance", "true"));
             playerEspColor = parseColor(p.getProperty("esp.player_color", "FF4040"), 0xFF4040);
             mobEspColor = parseColor(p.getProperty("esp.mob_color", "B060FF"), 0xB060FF);
+            passiveMobsEspEnabled = Boolean.parseBoolean(p.getProperty("esp.passive.enabled", "true"));
+            neutralMobsEspEnabled = Boolean.parseBoolean(p.getProperty("esp.neutral.enabled", "true"));
+            hostileMobsEspEnabled = Boolean.parseBoolean(p.getProperty("esp.hostile.enabled", "true"));
+            passiveMobsEspColor = parseColor(p.getProperty("esp.passive.color", p.getProperty("esp.mob_color", "45E879")), 0x45E879);
+            neutralMobsEspColor = parseColor(p.getProperty("esp.neutral.color", "FFD83D"), 0xFFD83D);
+            hostileMobsEspColor = parseColor(p.getProperty("esp.hostile.color", "FF4040"), 0xFF4040);
+            mobEspColor = passiveMobsEspColor;
             for (int i = 0; i < ORE_NAMES.length; i++) {
                 oreEnabled[i] = Boolean.parseBoolean(p.getProperty("ore." + ORE_KEYS[i] + ".enabled", "true"));
                 try { oreColors[i] = Integer.parseInt(p.getProperty("ore." + ORE_KEYS[i] + ".color", Integer.toString(DEFAULT_ORE_COLORS[i])), 16); }
@@ -74,7 +87,13 @@ public final class OreVisionConfig {
         p.setProperty("esp.show_names", Boolean.toString(espShowNames));
         p.setProperty("esp.show_distance", Boolean.toString(espShowDistance));
         p.setProperty("esp.player_color", String.format("%06X", playerEspColor & 0xFFFFFF));
-        p.setProperty("esp.mob_color", String.format("%06X", mobEspColor & 0xFFFFFF));
+        p.setProperty("esp.mob_color", String.format("%06X", passiveMobsEspColor & 0xFFFFFF));
+        p.setProperty("esp.passive.enabled", Boolean.toString(passiveMobsEspEnabled));
+        p.setProperty("esp.neutral.enabled", Boolean.toString(neutralMobsEspEnabled));
+        p.setProperty("esp.hostile.enabled", Boolean.toString(hostileMobsEspEnabled));
+        p.setProperty("esp.passive.color", String.format("%06X", passiveMobsEspColor & 0xFFFFFF));
+        p.setProperty("esp.neutral.color", String.format("%06X", neutralMobsEspColor & 0xFFFFFF));
+        p.setProperty("esp.hostile.color", String.format("%06X", hostileMobsEspColor & 0xFFFFFF));
         for (int i = 0; i < ORE_NAMES.length; i++) {
             p.setProperty("ore." + ORE_KEYS[i] + ".enabled", Boolean.toString(oreEnabled[i]));
             p.setProperty("ore." + ORE_KEYS[i] + ".color", String.format("%06X", oreColors[i] & 0xFFFFFF));
