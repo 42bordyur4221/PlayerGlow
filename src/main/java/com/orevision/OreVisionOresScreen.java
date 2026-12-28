@@ -6,7 +6,7 @@ import net.minecraft.network.chat.Component;
 
 public class OreVisionOresScreen extends Screen {
     private final Screen parent;
-    private static final int[] RANGE_OPTIONS = {16, 24, 32, 40, 48};
+    
     private static final int[] COLOR_OPTIONS = {0x26F2FF, 0x33FF40, 0xFFD21A, 0xFF7326, 0xFF2929, 0x3359FF, 0xFFFFFF, 0xD66BFF};
     private static final int PANEL = 0xE9141E2D;
     private static final int PANEL_LIGHT = 0xFF1D2A3B;
@@ -47,7 +47,7 @@ public class OreVisionOresScreen extends Screen {
     private void setRangeFromMouse(double mouseX) {
         int start = px() + 16 + 12, end = px() + 16 + 388 - 14;
         double ratio = Math.max(0.0, Math.min(1.0, (mouseX - start) / (double)(end - start)));
-        OreVisionConfig.oreRange = 16 + (int)Math.round(ratio * 32);
+        OreVisionConfig.oreRange = 16 + (int)Math.round(ratio * 112);
         OreVisionConfig.save();
     }
     private void oreRow(GuiGraphics g, int index, int x, int y, int mx, int my) {
@@ -96,7 +96,7 @@ public class OreVisionOresScreen extends Screen {
         g.drawString(font, Component.literal("OreVision  /  РУДЫ"), x + 16, y + 12, WHITE, false);
         g.drawString(font, Component.literal("ВЫБЕРИ РУДЫ, ДАЛЬНОСТЬ И ЦВЕТ"), x + 16, y + 29, MUTED, false);
         g.fill(x + 12, y + 45, x + 408, y + 46, LINE);
-        drawRangeSlider(g, x + 16, y + 50, 388, OreVisionConfig.oreRange, 16, 48);
+        drawRangeSlider(g, x + 16, y + 50, 388, OreVisionConfig.oreRange, 16, 128);
         int left = x + 16, right = x + 216, startY = y + 91;
         for (int i = 0; i < OreVisionConfig.ORE_NAMES.length; i++) {
             int col = i / 5;
