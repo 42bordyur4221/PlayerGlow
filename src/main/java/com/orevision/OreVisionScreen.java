@@ -98,6 +98,12 @@ public class OreVisionScreen extends Screen {
         drawNavControl(g, x + 21, y + 108, 96, 25, "◈  X-Ray", mx, my, page == Page.XRAY);
         drawNavControl(g, x + 21, y + 138, 96, 25, "☷  ESP", mx, my, false);
         drawNavControl(g, x + 21, y + 168, 96, 25, "◇  Руды", mx, my, false);
+        drawNavControl(g, x + 21, y + 198, 96, 25, "⌘  Клавиши", mx, my, false);
+
+        if (inside(mouseX, mouseY, x + 21, y + 198, 96, 25)) {
+            if (minecraft != null) minecraft.setScreen(new OreVisionKeybindScreen(this));
+            return true;
+        }
 
         int cx = x + 144;
         if (page == Page.HOME) {
