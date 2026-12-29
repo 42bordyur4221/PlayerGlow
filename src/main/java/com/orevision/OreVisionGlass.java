@@ -41,12 +41,6 @@ public final class OreVisionGlass {
             int edgeAlpha = (int)Math.round(alpha * (1.0 - fraction));
             int yyTop = y + row;
             int yyBottom = y + h - 1 - row;
-            if (inset > 0) {
-                g.fill(x, yyTop + 1, x + inset, yyTop + 2, (alpha << 24) | rgb);
-                g.fill(x + w - inset, yyTop + 1, x + w, yyTop + 2, (alpha << 24) | rgb);
-                g.fill(x, yyBottom, x + inset, yyBottom + 1, (alpha << 24) | rgb);
-                g.fill(x + w - inset, yyBottom, x + w, yyBottom + 1, (alpha << 24) | rgb);
-            }
             if (edgeAlpha > 0 && inset < r) {
                 int edge = (edgeAlpha << 24) | rgb;
                 g.fill(x + inset, yyTop, x + inset + 1, yyTop + 1, edge);
