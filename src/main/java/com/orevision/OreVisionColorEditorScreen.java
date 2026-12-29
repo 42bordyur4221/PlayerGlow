@@ -11,7 +11,7 @@ public class OreVisionColorEditorScreen extends Screen {
         "Алмаз", "Изумруд", "Золото", "Железо", "Медь", "Редстоун",
         "Лазурит", "Уголь", "Кварц", "Древние обломки"
     };
-    private static final int PANEL = 0xE91B1D25;
+    private static final int PANEL = 0xFF1B1D25;
     private static final int CARD = 0xFF292C35;
     private static final int ACCENT = 0xFF9B8CFF;
     private static final int WHITE = 0xFFF2F1F5;
@@ -28,7 +28,7 @@ public class OreVisionColorEditorScreen extends Screen {
     }
 
     @Override protected void init() {
-        int x = width / 2 + 20;
+        int x = width / 2 + 18;
         int y = height / 2 - 37;
         red = channelBox(x, y, "R");
         green = channelBox(x + 76, y, "G");
@@ -43,6 +43,9 @@ public class OreVisionColorEditorScreen extends Screen {
     private EditBox channelBox(int x, int y, String label) {
         EditBox box = new EditBox(font, x, y, 64, 22, Component.literal(label));
         box.setMaxLength(3);
+        box.setBordered(true);
+        box.setTextColor(0xFFF2F1F5);
+        box.setTextColorUneditable(0xFFAAAAB4);
         box.setFilter(v -> v.isEmpty() || v.matches("\\d{1,3}"));
         return box;
     }
@@ -94,8 +97,8 @@ public class OreVisionColorEditorScreen extends Screen {
     }
 
     @Override public void render(GuiGraphics g, int mx, int my, float partialTick) {
-        renderBlurredBackground(partialTick);
-        g.fill(0, 0, width, height, 0x88060812);
+        // Keep the editor crisp: do not run the global blurred-background post effect.
+        g.fill(0, 0, width, height, 0xD9060812);
         int x = width / 2 - 220, y = height / 2 - 145;
         g.fill(x + 4, y + 5, x + 444, y + 295, 0x55000000);
         g.fill(x, y, x + 440, y + 290, PANEL);
