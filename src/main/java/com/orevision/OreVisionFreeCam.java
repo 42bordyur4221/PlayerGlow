@@ -6,7 +6,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.phys.Vec3;
 
-/** Client-side detached camera. The real player entity is never moved. */
+/** Client-side detached camera. The real player is not moved by camera translation. */
 public final class OreVisionFreeCam {
     private static ArmorStand camera;
     private static Entity previousCamera;
@@ -27,6 +27,11 @@ public final class OreVisionFreeCam {
         if (!requested && active) stop(mc);
         if (!active || camera == null) return;
 
+        // Mouse input is applied to the player by Minecraft. Mirror its view angles
+        // onto the detached camera so looking around works while camera movement stays independent.
+        camera.setYRot(mc.player.getYRot());
+        camera.setXRot(mc.player.getXRot());
+
         float yaw = camera.getYRot() * ((float)Math.PI / 180.0F);
         Vec3 forward = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
         Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw));
@@ -44,7 +49,7 @@ public final class OreVisionFreeCam {
             camera.setPos(camera.getX() + movement.x, camera.getY() + movement.y, camera.getZ() + movement.z);
         }
 
-        // Keep previous and current transforms identical to avoid render interpolation jitter.
+        // Disable positional and rotational interpolation for this detached view entity.
         camera.xo = camera.getX();
         camera.yo = camera.getY();
         camera.zo = camera.getZ();
@@ -62,7 +67,6 @@ public final class OreVisionFreeCam {
             return;
         }
 
-        // Align the camera's eye position with the player's eye position.
         Vec3 playerEye = mc.player.getEyePosition();
         double cameraY = playerEye.y - detached.getEyeHeight();
         detached.setPos(mc.player.getX(), cameraY, mc.player.getZ());
@@ -77,7 +81,6 @@ public final class OreVisionFreeCam {
         detached.setNoGravity(true);
         detached.setSilent(true);
 
-        // Do not add this entity to the level: it must not be ticked or interpolated as a world entity.
         previousCamera = mc.getCameraEntity();
         camera = detached;
         mc.setCameraEntity(camera);
