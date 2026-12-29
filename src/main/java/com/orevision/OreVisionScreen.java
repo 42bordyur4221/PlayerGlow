@@ -185,7 +185,9 @@ public class OreVisionScreen extends Screen {
             enabled ? 0xFFE9E4FF : 0xFFB0B0C0);
 
         if (h > 34) {
-            // Fade expanded content in and out in sync with the card's height animation.
+            // Clip expanded content to the animated card bounds so it cannot spill out while collapsing.
+            g.enableScissor(x + 1, y + 30, x + w - 1, y + h - 1);
+            // Fade content against the full expanded height in both directions.
             float expandedRange = (module.id().equals("freecam") || module.id().equals("flyhack")) ? 70.0f : 52.0f;
             float reveal = smoothStep((h - 34.0f) / expandedRange);
             int dividerColor = withAlpha(LINE, reveal);
@@ -224,6 +226,7 @@ public class OreVisionScreen extends Screen {
                 g.drawString(font, Component.literal("Нажми переключатель, чтобы включить"),
                     x + 10, y + 68, descColor, false);
             }
+            g.disableScissor();
         }
         g.pose().popPose();
     }
