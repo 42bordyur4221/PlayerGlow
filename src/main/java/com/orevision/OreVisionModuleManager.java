@@ -15,6 +15,9 @@ public final class OreVisionModuleManager {
     public static synchronized void registerDefaults() {
         if (registered) return;
         MODULES.clear();
+        MODULES.add(new OreVisionModule("fullbright", "FullBright", "Максимальная яркость мира и пещер",
+            OreVisionModule.Category.VISUALS, () -> OreVisionConfig.fullBrightEnabled,
+            value -> OreVisionConfig.fullBrightEnabled = value, null));
         MODULES.add(new OreVisionModule("xray", "X-Ray", "Контуры выбранных руд сквозь блоки",
             OreVisionModule.Category.WORLD, () -> OreVisionConfig.xrayEnabled,
             value -> OreVisionConfig.xrayEnabled = value, OreVisionClient.TOGGLE_XRAY));
