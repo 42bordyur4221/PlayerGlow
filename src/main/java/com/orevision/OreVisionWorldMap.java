@@ -168,16 +168,19 @@ public final class OreVisionWorldMap {
             if (mc.player != null) {
                 int playerX = mc.player.getBlockX();
                 int playerZ = mc.player.getBlockZ();
+                // The player is the fixed zoom anchor. Mouse position is deliberately
+                // not used, so scrolling always zooms in/out around the player marker.
                 double centerX = width / 2.0 + offsetX;
-                double centerY = height / 2.0 + offsetZ;
+                double centerY = (42.0 + height - 36.0) / 2.0 + offsetZ;
 
-                // Bound work per frame. At distant zoom levels, aggregate several
-                // terrain blocks into one crisp square instead of drawing millions
-                // of sub-pixel rectangles.
+                // Keep individual block pixels at normal/close zoom. Only aggregate
+                // when zoomed far out, where one screen pixel covers several blocks.
+                // A higher budget avoids the coarse, smeared-looking terrain that
+                // appeared when sampling was capped at 100k points.
                 double visibleBlocksX = width / zoom;
                 double visibleBlocksZ = (height - 78.0) / zoom;
                 int sampleStep = Math.max(1, (int)Math.ceil(
-                    Math.sqrt((visibleBlocksX * visibleBlocksZ) / 100000.0)));
+                    Math.sqrt((visibleBlocksX * visibleBlocksZ) / 600000.0)));
                 int minX = playerX + (int)Math.floor((-centerX) / zoom) - sampleStep;
                 int maxX = playerX + (int)Math.ceil((width - centerX) / zoom) + sampleStep;
                 int minZ = playerZ + (int)Math.floor((42 - centerY) / zoom) - sampleStep;
