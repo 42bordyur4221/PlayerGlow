@@ -48,12 +48,33 @@ public class OreVisionScreen extends Screen {
         return mx >= x && mx < x + w && my >= y && my < y + h;
     }
 
+    /** Lightweight rounded rectangle made from horizontal spans; no texture or shader required. */
+    private void rounded(GuiGraphics g, int x, int y, int w, int h, int radius, int color) {
+        if (w <= 0 || h <= 0) return;
+        int r = Math.max(0, Math.min(radius, Math.min(w / 2, h / 2)));
+        if (r == 0) {
+            g.fill(x, y, x + w, y + h, color);
+            return;
+        }
+        for (int row = 0; row < h; row++) {
+            int inset = 0;
+            if (row < r) {
+                double dy = r - row - 0.5;
+                inset = r - (int) Math.floor(Math.sqrt(Math.max(0, r * r - dy * dy)));
+            } else if (row >= h - r) {
+                double dy = row - (h - r) + 0.5;
+                inset = r - (int) Math.floor(Math.sqrt(Math.max(0, r * r - dy * dy)));
+            }
+            g.fill(x + inset, y + row, x + w - inset, y + row + 1, color);
+        }
+    }
+
     private int categoryOf(OreVisionModule module) {
-        return switch (module.id()) {
-            case "player_esp", "mob_esp" -> 2;
-            case "xray", "tracers" -> 3;
-            case "coordinates_hud", "armor_hud", "potion_hud" -> 4;
-            default -> 4;
+        return switch (module.category()) {
+            case MOVEMENT -> 1;
+            case PLAYER -> 2;
+            case VISUALS, WORLD -> 3;
+            case HUD, MISC -> 4;
         };
     }
 
@@ -112,8 +133,8 @@ public class OreVisionScreen extends Screen {
         int h = moduleHeight(module);
         boolean hover = inside(mouseX, mouseY, x, y, w, h);
         boolean enabled = module.isEnabled();
-        g.fill(x, y, x + w, y + h, hover ? CARD_HOVER : CARD);
-        g.fill(x, y, x + 2, y + h, enabled ? ACCENT : LINE);
+        rounded(g, x, y, w, h, 7, hover ? CARD_HOVER : CARD);
+        rounded(g, x, y, 3, h, 2, enabled ? ACCENT : LINE);
 
         String name = module.name();
         int maxName = Math.max(30, w - 72);
@@ -123,8 +144,8 @@ public class OreVisionScreen extends Screen {
         int switchW = 30;
         int sx = x + w - switchW - 8;
         int sy = y + 7;
-        g.fill(sx, sy, sx + switchW, sy + 16, enabled ? ACCENT_DARK : 0xFF414154);
-        g.fill(enabled ? sx + 16 : sx + 2, sy + 2, enabled ? sx + 28 : sx + 14, sy + 14,
+        rounded(g, sx, sy, switchW, 16, 8, enabled ? ACCENT_DARK : 0xFF414154);
+        rounded(g, enabled ? sx + 16 : sx + 2, sy + 2, 12, 12, 6,
             enabled ? 0xFFE9E4FF : 0xFFB0B0C0);
 
         if (h > 34) {
@@ -156,8 +177,8 @@ public class OreVisionScreen extends Screen {
         g.fill(0, 0, width, height, 0x88060812);
 
         // Header glass bar
-        g.fill(14, 12, width - 14, 66, 0xE9121725);
-        g.fill(14, 12, width - 14, 14, ACCENT);
+        rounded(g, 14, 12, width - 28, 54, 12, 0xE9121725);
+        rounded(g, 14, 12, width - 28, 3, 2, ACCENT);
         g.drawString(font, Component.literal("OreVision"), 28, 24, WHITE, false);
         g.drawString(font, Component.literal("CLIENT  •  NEOFORGE 1.21.1"), 28, 42, MUTED, false);
         g.drawString(font, Component.literal("MODULES"), width - 118, 27, ACCENT, false);
@@ -165,8 +186,8 @@ public class OreVisionScreen extends Screen {
         int searchW = Math.min(220, Math.max(120, width / 7));
         int searchX = width - searchW - 142;
         boolean searchHover = inside(mouseX, mouseY, searchX, 24, searchW, 25);
-        g.fill(searchX, 24, searchX + searchW, 49, searchFocused ? 0xFF302B49 : (searchHover ? CARD_HOVER : CARD));
-        g.fill(searchX, 24, searchX + 2, 49, searchFocused ? ACCENT : LINE);
+        rounded(g, searchX, 24, searchW, 25, 7, searchFocused ? 0xFF302B49 : (searchHover ? CARD_HOVER : CARD));
+        rounded(g, searchX, 24, 3, 25, 2, searchFocused ? ACCENT : LINE);
         String searchText = search.isEmpty() ? "Поиск модулей..." : search;
         int searchColor = search.isEmpty() ? MUTED : WHITE;
         g.drawString(font, Component.literal(searchText), searchX + 9, 33, searchColor, false);
@@ -182,12 +203,17 @@ public class OreVisionScreen extends Screen {
             int bottom = contentBottom();
 
             // Each category is its own translucent vertical panel.
-            g.fill(x + 3, top + 4, x + w + 3, bottom + 4, 0x44000000);
-            g.fill(x, top, x + w, bottom, GLASS);
-            g.fill(x, top, x + w, top + 2, ACCENT_DARK);
+            rounded(g, x + 3, top + 4, w, bottom - top, 12, 0x44000000);
+            rounded(g, x, top, w, bottom - top, 12, GLASS);
+            rounded(g, x + 8, top, w - 16, 3, 2, ACCENT_DARK);
             g.drawCenteredString(font, Component.literal(CATEGORY_NAMES[c]), x + w / 2, top + 12, WHITE);
             g.drawCenteredString(font, Component.literal(CATEGORY_HINTS[c]), x + w / 2, top + 27, MUTED);
             g.fill(x + 8, top + 43, x + w - 8, top + 44, LINE);
+            int enabledCount = (int) modulesFor(c).stream().filter(OreVisionModule::isEnabled).count();
+            String count = enabledCount + "/" + modulesFor(c).size();
+            int pillW = font.width(count) + 12;
+            rounded(g, x + w - pillW - 8, top + 8, pillW, 13, 6, 0xFF302B49);
+            g.drawCenteredString(font, Component.literal(count), x + w - pillW / 2 - 8, top + 11, ACCENT);
 
             List<OreVisionModule> modules = modulesFor(c);
             int availableTop = top + 51;
@@ -221,7 +247,7 @@ public class OreVisionScreen extends Screen {
         }
 
         // Bottom utility strip
-        g.fill(14, height - 38, width - 14, height - 12, 0xE9121725);
+        rounded(g, 14, height - 38, width - 28, 26, 9, 0xE9121725);
         g.drawString(font, Component.literal("HOME  •  ОТКРЫТЬ МЕНЮ"), 26, height - 29, MUTED, false);
         drawBottomButton(g, width - 310, height - 34, 88, "HUD", mouseX, mouseY);
         drawBottomButton(g, width - 214, height - 34, 92, "Клавиши", mouseX, mouseY);
@@ -230,8 +256,8 @@ public class OreVisionScreen extends Screen {
 
     private void drawBottomButton(GuiGraphics g, int x, int y, int w, String label, int mx, int my) {
         boolean hover = inside(mx, my, x, y, w, 20);
-        g.fill(x, y, x + w, y + 20, hover ? CARD_HOVER : CARD);
-        g.fill(x, y, x + 2, y + 20, hover ? ACCENT : LINE);
+        rounded(g, x, y, w, 20, 7, hover ? CARD_HOVER : CARD);
+        rounded(g, x, y, 3, 20, 2, hover ? ACCENT : LINE);
         g.drawCenteredString(font, Component.literal(label), x + w / 2, y + 6, WHITE);
     }
 
