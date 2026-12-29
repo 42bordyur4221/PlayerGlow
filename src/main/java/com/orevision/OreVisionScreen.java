@@ -38,6 +38,7 @@ public class OreVisionScreen extends Screen {
     private boolean searchFocused;
     private String draggingSpeedModule = null;
     private final Map<String, Float> hoverAnimations = new HashMap<>();
+    private final Map<String, Float> clickAnimations = new HashMap<>();
     private int introTicks;
 
     public OreVisionScreen(Screen parent) {
@@ -142,8 +143,13 @@ public class OreVisionScreen extends Screen {
         hoverAnimations.put(module.id(), hoverValue);
         int baseTint = enabled ? 0xD932303C : 0xB9232530;
         int hoverTint = enabled ? 0xE0444058 : 0xD0333542;
-        rounded(g, x, y, w, h, 13, mixColor(baseTint, hoverTint, hoverValue));
-        OreVisionGlass.card(g, x, y, w, h, 0x12FFFFFF, enabled || hoverValue > 0.08f);
+        float clickValue = clickAnimations.getOrDefault(module.id(), 0.0f);
+        int cardTint = mixColor(baseTint, hoverTint, hoverValue);
+        cardTint = mixColor(cardTint, 0xFFB9ACFF, clickValue * 0.30f);
+        rounded(g, x, y, w, h, 13, cardTint);
+        OreVisionGlass.card(g, x, y, w, h, 0x12FFFFFF, enabled || hoverValue > 0.08f || clickValue > 0.05f);
+        if (clickValue > 0.02f) rounded(g, x + 2, y + 2, w - 4, h - 4, 11,
+            ((int)(clickValue * 38) << 24) | 0x00C9BFFF);
         if (enabled) g.fill(x + 7, y + 2, x + w - 7, y + 3, 0x665F55A8);
 
         String name = module.name();
@@ -203,6 +209,16 @@ public class OreVisionScreen extends Screen {
     public void tick() {
         super.tick();
         if (introTicks < 12) introTicks++;
+        if (OreVisionConfig.menuAnimationsEnabled) {
+            clickAnimations.replaceAll((key, value) -> Math.max(0.0f, value - 0.16f));
+            clickAnimations.entrySet().removeIf(entry -> entry.getValue() <= 0.01f);
+        } else {
+            clickAnimations.clear();
+        }
+    }
+
+    private void playClick(String key) {
+        if (OreVisionConfig.menuAnimationsEnabled) clickAnimations.put(key, 1.0f);
     }
 
     private static int mixColor(int from, int to, float amount) {
@@ -322,7 +338,9 @@ public class OreVisionScreen extends Screen {
 
     private void drawBottomButton(GuiGraphics g, int x, int y, int w, String label, int mx, int my) {
         boolean hover = inside(mx, my, x, y, w, 20);
-        rounded(g, x, y, w, 20, 10, hover ? CARD_HOVER : CARD);
+        float pressed = clickAnimations.getOrDefault("button:" + label, 0.0f);
+        rounded(g, x, y, w, 20, 10, mixColor(hover ? CARD_HOVER : CARD, 0xFFB9ACFF, pressed * 0.30f));
+        if (pressed > 0.02f) rounded(g, x + 2, y + 2, w - 4, 16, 8, ((int)(pressed * 34) << 24) | 0x00C9BFFF);
         g.drawCenteredString(font, Component.literal(label), x + w / 2, y + 6, WHITE);
     }
 
@@ -344,24 +362,32 @@ public class OreVisionScreen extends Screen {
         searchFocused = inside(mouseX, mouseY, searchX, 24, searchW, 25);
 
         if (inside(mouseX, mouseY, 195, height - 34, 112, 20)) {
+            playClick("button:АНИМАЦИИ");
             OreVisionConfig.menuAnimationsEnabled = !OreVisionConfig.menuAnimationsEnabled;
             OreVisionConfig.save();
-            if (!OreVisionConfig.menuAnimationsEnabled) hoverAnimations.clear();
+            if (!OreVisionConfig.menuAnimationsEnabled) {
+                hoverAnimations.clear();
+                clickAnimations.clear();
+            }
             return true;
         }
         if (inside(mouseX, mouseY, width - 410, height - 34, 88, 20)) {
+            playClick("button:RGB");
             if (minecraft != null) minecraft.setScreen(new OreVisionColorEditorScreen(this));
             return true;
         }
         if (inside(mouseX, mouseY, width - 310, height - 34, 88, 20)) {
+            playClick("button:HUD");
             if (minecraft != null) minecraft.setScreen(new OreVisionHudEditorScreen(this));
             return true;
         }
         if (inside(mouseX, mouseY, width - 214, height - 34, 92, 20)) {
+            playClick("button:Клавиши");
             if (minecraft != null) minecraft.setScreen(new OreVisionKeybindScreen(this));
             return true;
         }
         if (inside(mouseX, mouseY, width - 114, height - 34, 88, 20)) {
+            playClick("button:Закрыть");
             onClose();
             return true;
         }
@@ -377,6 +403,7 @@ public class OreVisionScreen extends Screen {
             for (OreVisionModule module : modulesFor(c)) {
                 int h = moduleHeight(module);
                 if (inside(mouseX, mouseY, x + 7, cy, w - 14, h)) {
+                    playClick(module.id());
                     if ((module.id().equals("freecam") || module.id().equals("flyhack")) && h > 34 && mouseY >= cy + 78 && mouseY <= cy + 101) {
                         draggingSpeedModule = module.id();
                         updateSpeedFromMouse(module.id(), mouseX, x + 7, w - 14);
