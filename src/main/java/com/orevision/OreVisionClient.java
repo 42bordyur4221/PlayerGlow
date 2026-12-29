@@ -71,6 +71,7 @@ public class OreVisionClient {
         public static void onClientTick(ClientTickEvent.Post event) {
             Minecraft mc = Minecraft.getInstance();
             OreVisionFreeCam.tick(mc);
+            OreVisionFullBright.tick(mc);
             OreVisionFlyHack.tick(mc);
             while (OPEN_MENU.consumeClick()) {
                 if (mc.player != null) mc.setScreen(new OreVisionScreen(mc.screen));
