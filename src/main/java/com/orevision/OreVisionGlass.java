@@ -56,23 +56,23 @@ public final class OreVisionGlass {
         // 16x coverage is precomputed once per radius, not recalculated for every frame.
         CornerMask mask = CornerMask.forRadius(r);
 
-        for (int row = 0; row < h; row++) {
-            int cornerRow = Math.min(row, h - 1 - row);
-            if (cornerRow >= r) {
-                g.fill(x, y + row, x + w, y + row + 1, color);
-                continue;
+        // One central fill plus cached corner scanlines keeps draw calls low.
+        if (h > 2 * r) g.fill(x, y + r, x + w, y + h - r, color);
+        for (int row = 0; row < r; row++) {
+            int inset = mask.inset[row];
+            int edgeAlpha = (baseAlpha * mask.coverage[row] + 127) / 255;
+            int left = x + inset, right = x + w - inset;
+            if (right > left) {
+                g.fill(left + (edgeAlpha > 0 ? 1 : 0), y + row, right - (edgeAlpha > 0 ? 1 : 0), y + row + 1, color);
+                g.fill(left + (edgeAlpha > 0 ? 1 : 0), y + h - row - 1, right - (edgeAlpha > 0 ? 1 : 0), y + h - row, color);
             }
-
-            int inset = mask.inset[cornerRow];
-            int edgeAlpha = (baseAlpha * mask.coverage[cornerRow] + 127) / 255;
             if (edgeAlpha > 0 && inset < r) {
                 int edgeColor = (edgeAlpha << 24) | rgb;
-                g.fill(x + inset, y + row, x + inset + 1, y + row + 1, edgeColor);
-                g.fill(x + w - inset - 1, y + row, x + w - inset, y + row + 1, edgeColor);
+                g.fill(left, y + row, left + 1, y + row + 1, edgeColor);
+                g.fill(right - 1, y + row, right, y + row + 1, edgeColor);
+                g.fill(left, y + h - row - 1, left + 1, y + h - row, edgeColor);
+                g.fill(right - 1, y + h - row - 1, right, y + h - row, edgeColor);
             }
-            int innerLeft = x + inset + 1;
-            int innerRight = x + w - inset - 1;
-            if (innerRight > innerLeft) g.fill(innerLeft, y + row, innerRight, y + row + 1, color);
         }
     }
 
