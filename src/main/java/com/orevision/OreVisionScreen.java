@@ -38,7 +38,10 @@ public class OreVisionScreen extends Screen {
     private boolean searchFocused;
     private String draggingSpeedModule = null;
     private final Map<String, Float> hoverAnimations = new HashMap<>();
+    private final Map<String, Float> animatedHeights = new HashMap<>();
     private final Map<String, Long> clickAnimations = new HashMap<>();
+    private long lastAnimationFrameNanos;
+    private float animationLerp = 0.0f;
     private int introTicks;
     private boolean settingsOpen;
 
@@ -98,21 +101,31 @@ public class OreVisionScreen extends Screen {
     private int contentTop() { return 82; }
     private int contentBottom() { return height - 48; }
 
-    private int moduleHeight(OreVisionModule module) {
-        int index = switch (module.id()) {
-            case "fullbright" -> 9;
-            case "xray" -> 0;
-            case "player_esp" -> 1;
-            case "mob_esp" -> 2;
-            case "tracers" -> 3;
-            case "coordinates_hud" -> 4;
-            case "armor_hud" -> 5;
-            case "potion_hud" -> 6;
-            case "freecam" -> 7;
-            case "flyhack" -> 8;
-            default -> 6;
-        };
+    private int targetModuleHeight(OreVisionModule module) {
+        int index = moduleIndex(module);
         return expanded[index] ? ((module.id().equals("freecam") || module.id().equals("flyhack")) ? 104 : 86) : 34;
+    }
+
+    private int moduleHeight(OreVisionModule module) {
+        return Math.max(34, Math.round(animatedHeights.getOrDefault(module.id(), 34.0f)));
+    }
+
+    /** Update animation state once per rendered frame, independent of the monitor refresh rate. */
+    private void updateVisualAnimations() {
+        long now = System.nanoTime();
+        float delta = lastAnimationFrameNanos == 0L ? 1.0f / 60.0f
+            : Math.min(0.05f, Math.max(0.0f, (now - lastAnimationFrameNanos) / 1_000_000_000.0f));
+        lastAnimationFrameNanos = now;
+        animationLerp = 1.0f - (float)Math.exp(-delta / 0.105f);
+
+        for (OreVisionModule module : OreVisionModuleManager.all()) {
+            float current = animatedHeights.getOrDefault(module.id(), 34.0f);
+            float target = targetModuleHeight(module);
+            float factor = 1.0f - (float)Math.exp(-delta / 0.145f);
+            current += (target - current) * factor;
+            if (Math.abs(target - current) < 0.35f) current = target;
+            animatedHeights.put(module.id(), current);
+        }
     }
 
     private int moduleIndex(OreVisionModule module) {
@@ -145,7 +158,7 @@ public class OreVisionScreen extends Screen {
         g.pose().translate(-(x + w / 2.0), -(y + h / 2.0), 0);
         float hoverValue = hoverAnimations.getOrDefault(module.id(), 0.0f);
         float targetHover = OreVisionConfig.menuAnimationsEnabled && hover ? 1.0f : 0.0f;
-        hoverValue += (targetHover - hoverValue) * 0.18f;
+        hoverValue += (targetHover - hoverValue) * animationLerp;
         if (Math.abs(targetHover - hoverValue) < 0.01f) hoverValue = targetHover;
         hoverAnimations.put(module.id(), hoverValue);
         int baseTint = enabled ? 0xD932303C : 0xB9232530;
@@ -221,7 +234,7 @@ public class OreVisionScreen extends Screen {
             clickAnimations.clear();
         } else {
             long now = System.nanoTime();
-            clickAnimations.entrySet().removeIf(entry -> now - entry.getValue() >= 240_000_000L);
+            clickAnimations.entrySet().removeIf(entry -> now - entry.getValue() >= 320_000_000L);
         }
     }
 
@@ -229,9 +242,9 @@ public class OreVisionScreen extends Screen {
         if (!OreVisionConfig.menuAnimationsEnabled) return 0.0f;
         Long started = clickAnimations.get(key);
         if (started == null) return 0.0f;
-        float progress = Math.min(1.0f, (System.nanoTime() - started) / 240_000_000.0f);
-        float remaining = 1.0f - progress;
-        return remaining * remaining * remaining;
+        float progress = Math.min(1.0f, (System.nanoTime() - started) / 320_000_000.0f);
+        // Smoothstep gives the press/release curve zero velocity at both ends.
+        return 1.0f - progress * progress * (3.0f - 2.0f * progress);
     }
 
     private void playClick(String key) {
@@ -249,6 +262,7 @@ public class OreVisionScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        updateVisualAnimations();
         // Apply the user's saved RGB theme before drawing this frame.
         GLASS = 0xE9000000 | OreVisionConfig.menuPanelColor;
         CARD = 0xE9000000 | OreVisionConfig.menuCardColor;
