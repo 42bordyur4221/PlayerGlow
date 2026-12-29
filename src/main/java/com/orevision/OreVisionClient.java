@@ -24,6 +24,9 @@ public class OreVisionClient {
     public static final KeyMapping TOGGLE_FREECAM = new KeyMapping(
         "key.orevision.toggle_freecam", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, "key.categories.orevision"
     );
+    public static final KeyMapping TOGGLE_FLYHACK = new KeyMapping(
+        "key.orevision.toggle_flyhack", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, "key.categories.orevision"
+    );
 
     @SubscribeEvent
     public static void registerKeys(RegisterKeyMappingsEvent event) {
@@ -31,6 +34,7 @@ public class OreVisionClient {
         event.register(TOGGLE_XRAY);
         event.register(TOGGLE_ESP);
         event.register(TOGGLE_FREECAM);
+        event.register(TOGGLE_FLYHACK);
         OreVisionModuleManager.registerDefaults();
     }
 
@@ -40,6 +44,7 @@ public class OreVisionClient {
         public static void onClientTick(ClientTickEvent.Post event) {
             Minecraft mc = Minecraft.getInstance();
             OreVisionFreeCam.tick(mc);
+            OreVisionFlyHack.tick(mc);
             while (OPEN_MENU.consumeClick()) {
                 if (mc.player != null) mc.setScreen(new OreVisionScreen(mc.screen));
             }
@@ -52,6 +57,9 @@ public class OreVisionClient {
             }
             while (TOGGLE_FREECAM.consumeClick()) {
                 OreVisionModuleManager.toggle("freecam");
+            }
+            while (TOGGLE_FLYHACK.consumeClick()) {
+                OreVisionModuleManager.toggle("flyhack");
             }
         }
     }
