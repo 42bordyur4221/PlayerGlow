@@ -3,23 +3,36 @@ package com.orevision;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.client.gui.components.events.GuiEventListener;
+import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/** Full-screen glass-style module dashboard. Existing module logic remains in the module registry. */
 public class OreVisionScreen extends Screen {
     private final Screen parent;
-    private Page page = Page.HOME;
 
-    private enum Page { HOME, XRAY }
+    private static final int GLASS = 0xE9151A29;
+    private static final int CARD = 0xE91D2435;
+    private static final int CARD_HOVER = 0xF0273045;
+    private static final int ACCENT = 0xFF9B8CFF;
+    private static final int ACCENT_DARK = 0xFF6256B8;
+    private static final int WHITE = 0xFFF1F0FA;
+    private static final int MUTED = 0xFF9A9AAF;
+    private static final int LINE = 0xFF343449;
 
-    private static final int PANEL = 0xE9141E2D;
-    private static final int PANEL_LIGHT = 0xFF1D2A3B;
-    private static final int MUTED = 0xFF91A5BC;
-    private static final int ACCENT = 0xFF35C8F4;
-    private static final int LINE = 0xFF304258;
-    private static final int WHITE = 0xFFF3F7FC;
+    private static final String[] CATEGORY_NAMES = {
+        "Combat", "Movement", "Player", "Render", "Misc"
+    };
+    private static final String[] CATEGORY_HINTS = {
+        "Боевые функции", "Передвижение", "Игроки и сущности", "Визуальные эффекты", "Инструменты и HUD"
+    };
 
-    private int panelX() { return Math.max(8, width / 2 - 210); }
-    private int panelY() { return Math.max(8, height / 2 - 132); }
+    private final int[] scroll = new int[5];
+    private final boolean[] expanded = new boolean[7];
+    private String search = "";
+    private boolean searchFocused;
 
     public OreVisionScreen(Screen parent) {
         super(Component.literal("OreVision"));
@@ -28,156 +41,300 @@ public class OreVisionScreen extends Screen {
 
     @Override
     protected void init() {
-        // The main menu uses custom-drawn controls, not vanilla Button widgets.
         clearWidgets();
     }
 
     private boolean inside(double mx, double my, int x, int y, int w, int h) {
-        return mx >= x && mx <= x + w && my >= y && my <= y + h;
+        return mx >= x && mx < x + w && my >= y && my < y + h;
     }
 
-    private void drawControl(GuiGraphics g, int x, int y, int w, int h, String text,
-                             int mouseX, int mouseY, boolean active, boolean accent) {
-        boolean hover = inside(mouseX, mouseY, x, y, w, h);
-        int fill = active ? 0xFF203C50 : (hover ? 0xFF26364A : PANEL_LIGHT);
-        int edge = active || accent ? ACCENT : (hover ? 0xFF58718D : LINE);
-        g.fill(x, y, x + w, y + h, fill);
-        g.fill(x, y, x + 2, y + h, edge);
-        g.fill(x + w - 1, y, x + w, y + h, edge);
-        g.drawString(font, Component.literal(text), x + 10, y + (h - 8) / 2, active ? 0xFFFFFFFF : WHITE, false);
+    private int categoryOf(OreVisionModule module) {
+        return switch (module.id()) {
+            case "player_esp", "mob_esp" -> 2;
+            case "xray", "tracers" -> 3;
+            case "coordinates_hud", "armor_hud", "potion_hud" -> 4;
+            default -> 4;
+        };
     }
 
-    private void drawNavControl(GuiGraphics g, int x, int y, int w, int h, String text,
-                                int mouseX, int mouseY, boolean active) {
-        boolean hover = inside(mouseX, mouseY, x, y, w, h);
-        int fill = active ? 0xFF203C50 : (hover ? 0xFF26364A : PANEL_LIGHT);
-        int edge = active ? ACCENT : (hover ? 0xFF58718D : LINE);
-        g.fill(x, y, x + w, y + h, fill);
-        g.fill(x, y, x + 2, y + h, edge);
-        g.fill(x + w - 1, y, x + w, y + h, edge);
-        g.drawString(font, Component.literal(text), x + (w - font.width(text)) / 2,
-            y + (h - 8) / 2, active ? 0xFFFFFFFF : WHITE, false);
+    private List<OreVisionModule> modulesFor(int category) {
+        List<OreVisionModule> result = new ArrayList<>();
+        String needle = search.toLowerCase(Locale.ROOT);
+        for (OreVisionModule module : OreVisionModuleManager.all()) {
+            if (categoryOf(module) != category) continue;
+            if (!needle.isEmpty() && !module.name().toLowerCase(Locale.ROOT).contains(needle)
+                && !module.description().toLowerCase(Locale.ROOT).contains(needle)) continue;
+            result.add(module);
+        }
+        return result;
     }
 
-    private void drawToggle(GuiGraphics g, int x, int y, int w, String name, boolean enabled,
+    private int columnWidth() {
+        int margin = width < 900 ? 10 : 22;
+        return Math.max(112, (width - margin * 2 - 40) / 5);
+    }
+
+    private int columnX(int index) {
+        int margin = width < 900 ? 10 : 22;
+        return margin + index * (columnWidth() + 10);
+    }
+
+    private int contentTop() { return 82; }
+    private int contentBottom() { return height - 48; }
+
+    private int moduleHeight(OreVisionModule module) {
+        int index = switch (module.id()) {
+            case "xray" -> 0;
+            case "player_esp" -> 1;
+            case "mob_esp" -> 2;
+            case "tracers" -> 3;
+            case "coordinates_hud" -> 4;
+            case "armor_hud" -> 5;
+            default -> 6;
+        };
+        return expanded[index] ? 86 : 34;
+    }
+
+    private int moduleIndex(OreVisionModule module) {
+        return switch (module.id()) {
+            case "xray" -> 0;
+            case "player_esp" -> 1;
+            case "mob_esp" -> 2;
+            case "tracers" -> 3;
+            case "coordinates_hud" -> 4;
+            case "armor_hud" -> 5;
+            default -> 6;
+        };
+    }
+
+    private void drawModule(GuiGraphics g, OreVisionModule module, int x, int y, int w,
                             int mouseX, int mouseY) {
-        boolean hover = inside(mouseX, mouseY, x, y, w, 30);
-        g.fill(x, y, x + w, y + 30, hover ? 0xFF202F42 : PANEL_LIGHT);
-        g.fill(x, y, x + 2, y + 30, enabled ? ACCENT : LINE);
-        g.drawString(font, Component.literal(name), x + 12, y + 11, WHITE, false);
-        int sx = x + w - 58;
+        int h = moduleHeight(module);
+        boolean hover = inside(mouseX, mouseY, x, y, w, h);
+        boolean enabled = module.isEnabled();
+        g.fill(x, y, x + w, y + h, hover ? CARD_HOVER : CARD);
+        g.fill(x, y, x + 2, y + h, enabled ? ACCENT : LINE);
+
+        String name = module.name();
+        int maxName = Math.max(30, w - 72);
+        if (font.width(name) > maxName) name = font.plainSubstrByWidth(name, maxName);
+        g.drawString(font, Component.literal(name), x + 10, y + 7, WHITE, false);
+
+        int switchW = 30;
+        int sx = x + w - switchW - 8;
         int sy = y + 7;
-        int sw = 46;
-        g.fill(sx, sy, sx + sw, sy + 16, enabled ? 0xFF176B83 : 0xFF394657);
-        g.fill(enabled ? sx + 31 : sx + 2, sy + 2, enabled ? sx + 44 : sx + 15, sy + 14,
-            enabled ? 0xFF7CE8FF : 0xFF9AA9B9);
+        g.fill(sx, sy, sx + switchW, sy + 16, enabled ? ACCENT_DARK : 0xFF414154);
+        g.fill(enabled ? sx + 16 : sx + 2, sy + 2, enabled ? sx + 28 : sx + 14, sy + 14,
+            enabled ? 0xFFE9E4FF : 0xFFB0B0C0);
+
+        if (h > 34) {
+            g.fill(x + 9, y + 29, x + w - 9, y + 30, LINE);
+            String desc = module.description();
+            int maxDesc = Math.max(30, w - 18);
+            if (font.width(desc) > maxDesc) desc = font.plainSubstrByWidth(desc, maxDesc - 4) + "…";
+            g.drawString(font, Component.literal(desc), x + 10, y + 37, MUTED, false);
+            g.drawString(font, Component.literal(enabled ? "Включён" : "Выключен"),
+                x + 10, y + 51, enabled ? ACCENT : MUTED, false);
+            if (hasSettings(module)) {
+                String action = "НАСТРОИТЬ  →";
+                g.drawString(font, Component.literal(action), x + 10, y + 68, ACCENT, false);
+            } else {
+                g.drawString(font, Component.literal("Нажми переключатель, чтобы включить"),
+                    x + 10, y + 68, MUTED, false);
+            }
+        }
+    }
+
+    private boolean hasSettings(OreVisionModule module) {
+        return module.id().equals("xray") || module.id().equals("player_esp")
+            || module.id().equals("mob_esp") || module.id().endsWith("_hud");
     }
 
     @Override
-    public void render(GuiGraphics g, int mx, int my, float partialTick) {
-        // Blur the world/menu first. The dim layer and glass panel are drawn afterwards,
-        // so the blur stays behind the interface instead of covering its controls.
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderBlurredBackground(partialTick);
-        g.fill(0, 0, width, height, 0x66050A12);
+        g.fill(0, 0, width, height, 0x88060812);
 
-        int x = panelX();
-        int y = panelY();
-        g.fill(x + 4, y + 5, x + 424, y + 269, 0x55000000);
-        g.fill(x, y, x + 420, y + 264, PANEL);
-        g.fill(x, y, x + 420, y + 3, ACCENT);
-        g.fill(x + 12, y + 48, x + 408, y + 49, LINE);
-        g.fill(x + 126, y + 58, x + 127, y + 248, LINE);
-        g.fill(x + 12, y + 58, x + 114, y + 248, 0xAA0C1420);
+        // Header glass bar
+        g.fill(14, 12, width - 14, 66, 0xE9121725);
+        g.fill(14, 12, width - 14, 14, ACCENT);
+        g.drawString(font, Component.literal("OreVision"), 28, 24, WHITE, false);
+        g.drawString(font, Component.literal("CLIENT  •  NEOFORGE 1.21.1"), 28, 42, MUTED, false);
+        g.drawString(font, Component.literal("MODULES"), width - 118, 27, ACCENT, false);
 
-        g.drawString(font, Component.literal("OreVision"), x + 16, y + 14, WHITE, false);
-        g.drawString(font, Component.literal("CLIENT CONTROL CENTER"), x + 100, y + 17, MUTED, false);
-        g.drawString(font, Component.literal("NEOFORGE 1.21.1"), x + 322, y + 17, ACCENT, false);
-        g.drawString(font, Component.literal("РАЗДЕЛЫ"), x + 69 - font.width("РАЗДЕЛЫ") / 2, y + 59, MUTED, false);
-
-        drawNavControl(g, x + 21, y + 78, 96, 25, "⌂  Главная", mx, my, page == Page.HOME);
-        drawNavControl(g, x + 21, y + 108, 96, 25, "◈  X-Ray", mx, my, page == Page.XRAY);
-        drawNavControl(g, x + 21, y + 138, 96, 25, "▦  Модули", mx, my, false);
-        drawNavControl(g, x + 21, y + 168, 96, 25, "◇  Руды", mx, my, false);
-        drawNavControl(g, x + 21, y + 198, 96, 25, "⌘  Клавиши", mx, my, false);
-        drawNavControl(g, x + 21, y + 228, 96, 25, "▣  HUD", mx, my, false);
-
-        int cx = x + 144;
-        if (page == Page.HOME) {
-            g.drawString(font, Component.literal("ОБЗОР"), cx, y + 60, ACCENT, false);
-            g.drawString(font, Component.literal("БЫСТРОЕ УПРАВЛЕНИЕ"), cx, y + 78, WHITE, false);
-            drawToggle(g, cx, y + 98, 250, "X-Ray", OreVisionConfig.xrayEnabled, mx, my);
-            drawToggle(g, cx, y + 134, 250, "ESP игроков", OreVisionConfig.playersEnabled, mx, my);
-            drawToggle(g, cx, y + 170, 250, "ESP мобов", OreVisionConfig.mobsEnabled, mx, my);
-            g.drawString(font, Component.literal("Выбери функцию для быстрого переключения."), cx, y + 216, MUTED, false);
-        } else {
-            g.drawString(font, Component.literal("НАСТРОЙКИ X-RAY"), cx, y + 60, ACCENT, false);
-            g.drawString(font, Component.literal("КОНТУР РУД"), cx, y + 78, WHITE, false);
-            drawToggle(g, cx, y + 98, 250, "X-Ray", OreVisionConfig.xrayEnabled, mx, my);
-            drawControl(g, cx, y + 138, 250, 30, "Толщина контура: " + OreVisionConfig.outlineWidth, mx, my, false, false);
-            drawControl(g, cx, y + 174, 250, 30, "Настройки отображения руд  →", mx, my, false, true);
-            g.drawString(font, Component.literal("Настрой видимость и стиль обводки."), cx, y + 216, MUTED, false);
+        int searchW = Math.min(220, Math.max(120, width / 7));
+        int searchX = width - searchW - 142;
+        boolean searchHover = inside(mouseX, mouseY, searchX, 24, searchW, 25);
+        g.fill(searchX, 24, searchX + searchW, 49, searchFocused ? 0xFF302B49 : (searchHover ? CARD_HOVER : CARD));
+        g.fill(searchX, 24, searchX + 2, 49, searchFocused ? ACCENT : LINE);
+        String searchText = search.isEmpty() ? "Поиск модулей..." : search;
+        int searchColor = search.isEmpty() ? MUTED : WHITE;
+        g.drawString(font, Component.literal(searchText), searchX + 9, 33, searchColor, false);
+        if (searchFocused) {
+            int cursorX = searchX + 9 + font.width(search);
+            g.fill(cursorX, 31, cursorX + 1, 43, ACCENT);
         }
 
-        drawControl(g, x + 306, y + 230, 96, 23, "Закрыть", mx, my, false, false);
-        // No vanilla widgets: keep the custom interface crisp above the blurred backdrop.
+        for (int c = 0; c < 5; c++) {
+            int x = columnX(c);
+            int w = columnWidth();
+            int top = contentTop();
+            int bottom = contentBottom();
+
+            // Each category is its own translucent vertical panel.
+            g.fill(x + 3, top + 4, x + w + 3, bottom + 4, 0x44000000);
+            g.fill(x, top, x + w, bottom, GLASS);
+            g.fill(x, top, x + w, top + 2, ACCENT_DARK);
+            g.drawCenteredString(font, Component.literal(CATEGORY_NAMES[c]), x + w / 2, top + 12, WHITE);
+            g.drawCenteredString(font, Component.literal(CATEGORY_HINTS[c]), x + w / 2, top + 27, MUTED);
+            g.fill(x + 8, top + 43, x + w - 8, top + 44, LINE);
+
+            List<OreVisionModule> modules = modulesFor(c);
+            int availableTop = top + 51;
+            g.enableScissor(x + 2, availableTop, x + w - 2, bottom - 7);
+            int cy = availableTop - scroll[c];
+            if (modules.isEmpty()) {
+                String empty = search.isEmpty() ? "Пока пусто" : "Ничего не найдено";
+                g.drawCenteredString(font, Component.literal(empty), x + w / 2, availableTop + 20, MUTED);
+                if (search.isEmpty()) {
+                    g.drawCenteredString(font, Component.literal("Новые модули"), x + w / 2, availableTop + 34, MUTED);
+                    g.drawCenteredString(font, Component.literal("появятся здесь"), x + w / 2, availableTop + 46, MUTED);
+                }
+            } else {
+                for (OreVisionModule module : modules) {
+                    drawModule(g, module, x + 7, cy, w - 14, mouseX, mouseY);
+                    cy += moduleHeight(module) + 6;
+                }
+            }
+            g.disableScissor();
+
+            int total = modules.stream().mapToInt(m -> moduleHeight(m) + 6).sum();
+            int view = bottom - availableTop - 8;
+            if (total > view) {
+                int trackX = x + w - 4;
+                g.fill(trackX, availableTop, trackX + 2, bottom - 8, 0x553B3A50);
+                int thumbH = Math.max(18, view * view / total);
+                int maxScroll = total - view;
+                int thumbY = availableTop + (view - thumbH) * scroll[c] / Math.max(1, maxScroll);
+                g.fill(trackX, thumbY, trackX + 2, thumbY + thumbH, ACCENT);
+            }
+        }
+
+        // Bottom utility strip
+        g.fill(14, height - 38, width - 14, height - 12, 0xE9121725);
+        g.drawString(font, Component.literal("HOME  •  ОТКРЫТЬ МЕНЮ"), 26, height - 29, MUTED, false);
+        drawBottomButton(g, width - 310, height - 34, 88, "HUD", mouseX, mouseY);
+        drawBottomButton(g, width - 214, height - 34, 92, "Клавиши", mouseX, mouseY);
+        drawBottomButton(g, width - 114, height - 34, 88, "Закрыть", mouseX, mouseY);
+    }
+
+    private void drawBottomButton(GuiGraphics g, int x, int y, int w, String label, int mx, int my) {
+        boolean hover = inside(mx, my, x, y, w, 20);
+        g.fill(x, y, x + w, y + 20, hover ? CARD_HOVER : CARD);
+        g.fill(x, y, x + 2, y + 20, hover ? ACCENT : LINE);
+        g.drawCenteredString(font, Component.literal(label), x + w / 2, y + 6, WHITE);
+    }
+
+    private void openSettings(OreVisionModule module) {
+        if (minecraft == null) return;
+        switch (module.id()) {
+            case "xray" -> minecraft.setScreen(new OreVisionOresScreen(this));
+            case "player_esp", "mob_esp" -> minecraft.setScreen(new OreVisionEspScreen(this));
+            case "coordinates_hud", "armor_hud", "potion_hud" -> minecraft.setScreen(new OreVisionHudEditorScreen(this));
+            default -> { }
+        }
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button != 0) return super.mouseClicked(mouseX, mouseY, button);
-        int x = panelX();
-        int y = panelY();
+        int searchW = Math.min(220, Math.max(120, width / 7));
+        int searchX = width - searchW - 142;
+        searchFocused = inside(mouseX, mouseY, searchX, 24, searchW, 25);
 
-        if (inside(mouseX, mouseY, x + 21, y + 78, 96, 25)) { page = Page.HOME; return true; }
-        if (inside(mouseX, mouseY, x + 21, y + 108, 96, 25)) { page = Page.XRAY; return true; }
-        if (inside(mouseX, mouseY, x + 21, y + 138, 96, 25)) {
-            if (minecraft != null) minecraft.setScreen(new OreVisionModulesScreen(this));
-            return true;
-        }
-        if (inside(mouseX, mouseY, x + 21, y + 168, 96, 25)) {
-            if (minecraft != null) minecraft.setScreen(new OreVisionOresScreen(this));
-            return true;
-        }
-        if (inside(mouseX, mouseY, x + 21, y + 198, 96, 25)) {
-            if (minecraft != null) minecraft.setScreen(new OreVisionKeybindScreen(this));
-            return true;
-        }
-        if (inside(mouseX, mouseY, x + 21, y + 228, 96, 25)) {
+        if (inside(mouseX, mouseY, width - 310, height - 34, 88, 20)) {
             if (minecraft != null) minecraft.setScreen(new OreVisionHudEditorScreen(this));
             return true;
         }
-
-        int cx = x + 144;
-        if (page == Page.HOME) {
-            if (inside(mouseX, mouseY, cx, y + 98, 250, 30)) {
-                OreVisionConfig.xrayEnabled = !OreVisionConfig.xrayEnabled;
-            } else if (inside(mouseX, mouseY, cx, y + 134, 250, 30)) {
-                OreVisionConfig.playersEnabled = !OreVisionConfig.playersEnabled;
-            } else if (inside(mouseX, mouseY, cx, y + 170, 250, 30)) {
-                OreVisionConfig.mobsEnabled = !OreVisionConfig.mobsEnabled;
-            } else return closeIfClicked(mouseX, mouseY, x, y) || super.mouseClicked(mouseX, mouseY, button);
-            OreVisionConfig.save();
-            return true;
-        } else {
-            if (inside(mouseX, mouseY, cx, y + 98, 250, 30)) {
-                OreVisionConfig.xrayEnabled = !OreVisionConfig.xrayEnabled;
-            } else if (inside(mouseX, mouseY, cx, y + 138, 250, 30)) {
-                OreVisionConfig.outlineWidth = OreVisionConfig.outlineWidth % 5 + 1;
-            } else if (inside(mouseX, mouseY, cx, y + 174, 250, 30)) {
-                if (minecraft != null) minecraft.setScreen(new OreVisionOresScreen(this));
-                return true;
-            } else return closeIfClicked(mouseX, mouseY, x, y) || super.mouseClicked(mouseX, mouseY, button);
-            OreVisionConfig.save();
+        if (inside(mouseX, mouseY, width - 214, height - 34, 92, 20)) {
+            if (minecraft != null) minecraft.setScreen(new OreVisionKeybindScreen(this));
             return true;
         }
-    }
-
-    private boolean closeIfClicked(double mouseX, double mouseY, int x, int y) {
-        if (inside(mouseX, mouseY, x + 306, y + 230, 96, 23)) {
+        if (inside(mouseX, mouseY, width - 114, height - 34, 88, 20)) {
             onClose();
             return true;
         }
-        return false;
+
+        for (int c = 0; c < 5; c++) {
+            int x = columnX(c);
+            int w = columnWidth();
+            int top = contentTop() + 51;
+            int bottom = contentBottom() - 7;
+            if (!inside(mouseX, mouseY, x, top, w, bottom - top)) continue;
+
+            int cy = top - scroll[c];
+            for (OreVisionModule module : modulesFor(c)) {
+                int h = moduleHeight(module);
+                if (inside(mouseX, mouseY, x + 7, cy, w - 14, h)) {
+                    if (h > 34 && mouseY >= cy + 62 && hasSettings(module)) {
+                        openSettings(module);
+                    } else if (mouseX >= x + w - 48 && mouseY < cy + 28) {
+                        module.toggle();
+                        OreVisionProfileManager.saveCurrent("custom");
+                    } else if (mouseY < cy + 34) {
+                        int idx = moduleIndex(module);
+                        expanded[idx] = !expanded[idx];
+                    } else if (hasSettings(module)) {
+                        openSettings(module);
+                    }
+                    return true;
+                }
+                cy += h + 6;
+            }
+            return true;
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        for (int c = 0; c < 5; c++) {
+            int x = columnX(c);
+            if (!inside(mouseX, mouseY, x, contentTop(), columnWidth(), contentBottom() - contentTop())) continue;
+            int total = modulesFor(c).stream().mapToInt(m -> moduleHeight(m) + 6).sum();
+            int view = contentBottom() - 7 - (contentTop() + 51);
+            int max = Math.max(0, total - view);
+            scroll[c] = Math.max(0, Math.min(max, scroll[c] - (int) (scrollY * 24)));
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    @Override
+    public boolean charTyped(char codePoint, int modifiers) {
+        if (searchFocused && !Character.isISOControl(codePoint)) {
+            search += codePoint;
+            for (int i = 0; i < scroll.length; i++) scroll[i] = 0;
+            return true;
+        }
+        return super.charTyped(codePoint, modifiers);
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (searchFocused && keyCode == GLFW.GLFW_KEY_BACKSPACE) {
+            if (!search.isEmpty()) search = search.substring(0, search.length() - 1);
+            return true;
+        }
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+            if (searchFocused) {
+                searchFocused = false;
+                return true;
+            }
+            onClose();
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override
@@ -186,5 +343,7 @@ public class OreVisionScreen extends Screen {
     }
 
     @Override
-    public boolean isPauseScreen() { return false; }
+    public boolean isPauseScreen() {
+        return false;
+    }
 }
