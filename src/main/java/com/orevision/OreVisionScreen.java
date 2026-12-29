@@ -40,6 +40,7 @@ public class OreVisionScreen extends Screen {
     private final Map<String, Float> hoverAnimations = new HashMap<>();
     private final Map<String, Float> clickAnimations = new HashMap<>();
     private int introTicks;
+    private boolean settingsOpen;
 
     public OreVisionScreen(Screen parent) {
         super(Component.literal("OreVision"));
@@ -136,6 +137,12 @@ public class OreVisionScreen extends Screen {
         int h = moduleHeight(module);
         boolean hover = inside(mouseX, mouseY, x, y, w, h);
         boolean enabled = module.isEnabled();
+        float press = clickAnimations.getOrDefault(module.id(), 0.0f);
+        float scale = 1.0f - press * 0.055f;
+        g.pose().pushPose();
+        g.pose().translate(x + w / 2.0, y + h / 2.0, 0);
+        g.pose().scale(scale, scale, 1.0f);
+        g.pose().translate(-(x + w / 2.0), -(y + h / 2.0), 0);
         float hoverValue = hoverAnimations.getOrDefault(module.id(), 0.0f);
         float targetHover = OreVisionConfig.menuAnimationsEnabled && hover ? 1.0f : 0.0f;
         hoverValue += (targetHover - hoverValue) * 0.28f;
@@ -198,6 +205,7 @@ public class OreVisionScreen extends Screen {
                     x + 10, y + 68, MUTED, false);
             }
         }
+        g.pose().popPose();
     }
 
     private boolean hasSettings(OreVisionModule module) {
@@ -323,25 +331,59 @@ public class OreVisionScreen extends Screen {
             }
         }
 
-        // Bottom utility strip
+        // Bottom utility strip: detailed tools are grouped in Settings.
         rounded(g, 14, height - 38, width - 28, 26, 9, (0xB9000000 | OreVisionConfig.menuPanelColor));
         OreVisionGlass.panel(g, 14, height - 38, width - 28, 26, 9, 0x221D2030);
         g.drawString(font, Component.literal("HOME  •  ОТКРЫТЬ МЕНЮ"), 26, height - 29, MUTED, false);
-        String animationLabel = "АНИМАЦИИ: " + (OreVisionConfig.menuAnimationsEnabled ? "ВКЛ" : "ВЫКЛ");
-        g.drawString(font, Component.literal(animationLabel), 205, height - 29,
-            OreVisionConfig.menuAnimationsEnabled ? ACCENT : MUTED, false);
-        drawBottomButton(g, width - 410, height - 34, 88, "RGB", mouseX, mouseY);
-        drawBottomButton(g, width - 310, height - 34, 88, "HUD", mouseX, mouseY);
-        drawBottomButton(g, width - 214, height - 34, 92, "Клавиши", mouseX, mouseY);
+        drawBottomButton(g, width - 214, height - 34, 92, "Настройки", mouseX, mouseY);
         drawBottomButton(g, width - 114, height - 34, 88, "Закрыть", mouseX, mouseY);
+        if (settingsOpen) drawSettingsPanel(g, mouseX, mouseY);
     }
 
     private void drawBottomButton(GuiGraphics g, int x, int y, int w, String label, int mx, int my) {
         boolean hover = inside(mx, my, x, y, w, 20);
         float pressed = clickAnimations.getOrDefault("button:" + label, 0.0f);
+        float scale = 1.0f - pressed * 0.10f;
+        g.pose().pushPose();
+        g.pose().translate(x + w / 2.0, y + 10.0, 0);
+        g.pose().scale(scale, scale, 1.0f);
+        g.pose().translate(-(x + w / 2.0), -(y + 10.0), 0);
         rounded(g, x, y, w, 20, 10, mixColor(hover ? CARD_HOVER : CARD, 0xFFB9ACFF, pressed * 0.30f));
         if (pressed > 0.02f) rounded(g, x + 2, y + 2, w - 4, 16, 8, ((int)(pressed * 34) << 24) | 0x00C9BFFF);
         g.drawCenteredString(font, Component.literal(label), x + w / 2, y + 6, WHITE);
+        g.pose().popPose();
+    }
+
+    private void drawSettingsPanel(GuiGraphics g, int mouseX, int mouseY) {
+        int panelW = 330, panelH = 188;
+        int px = (width - panelW) / 2, py = (height - panelH) / 2;
+        rounded(g, px, py, panelW, panelH, 18, 0xF0161822);
+        OreVisionGlass.panel(g, px, py, panelW, panelH, 18, 0x301D1F2B);
+        g.drawCenteredString(font, Component.literal("НАСТРОЙКИ"), width / 2, py + 14, WHITE);
+        g.drawCenteredString(font, Component.literal("Внешний вид и управление"), width / 2, py + 29, MUTED);
+        int bw = 142, bh = 28, gap = 12;
+        int left = px + 17, right = left + bw + gap, row1 = py + 54, row2 = row1 + 38, row3 = row2 + 38;
+        drawSettingsButton(g, left, row1, bw, bh, "RGB — Цвета", "settings:rgb", mouseX, mouseY);
+        drawSettingsButton(g, right, row1, bw, bh, "HUD — Интерфейс", "settings:hud", mouseX, mouseY);
+        drawSettingsButton(g, left, row2, bw, bh, "Клавиши", "settings:keys", mouseX, mouseY);
+        drawSettingsButton(g, right, row2, bw, bh,
+            "Анимации: " + (OreVisionConfig.menuAnimationsEnabled ? "ВКЛ" : "ВЫКЛ"),
+            "settings:animations", mouseX, mouseY);
+        drawSettingsButton(g, left + 77, row3, bw, bh, "Готово", "settings:done", mouseX, mouseY);
+    }
+
+    private void drawSettingsButton(GuiGraphics g, int x, int y, int w, int h, String label,
+                                    String key, int mouseX, int mouseY) {
+        boolean hover = inside(mouseX, mouseY, x, y, w, h);
+        float pressed = clickAnimations.getOrDefault(key, 0.0f);
+        float scale = 1.0f - pressed * 0.10f;
+        g.pose().pushPose();
+        g.pose().translate(x + w / 2.0, y + h / 2.0, 0);
+        g.pose().scale(scale, scale, 1.0f);
+        g.pose().translate(-(x + w / 2.0), -(y + h / 2.0), 0);
+        rounded(g, x, y, w, h, 10, mixColor(hover ? CARD_HOVER : CARD, 0xFFB9ACFF, pressed * 0.30f));
+        g.drawCenteredString(font, Component.literal(label), x + w / 2, y + 10, WHITE);
+        g.pose().popPose();
     }
 
     private void openSettings(OreVisionModule module) {
@@ -361,29 +403,46 @@ public class OreVisionScreen extends Screen {
         int searchX = width - searchW - 142;
         searchFocused = inside(mouseX, mouseY, searchX, 24, searchW, 25);
 
-        if (inside(mouseX, mouseY, 195, height - 34, 112, 20)) {
-            playClick("button:АНИМАЦИИ");
-            OreVisionConfig.menuAnimationsEnabled = !OreVisionConfig.menuAnimationsEnabled;
-            OreVisionConfig.save();
-            if (!OreVisionConfig.menuAnimationsEnabled) {
-                hoverAnimations.clear();
-                clickAnimations.clear();
+        if (settingsOpen) {
+            int panelW = 330, panelH = 188;
+            int px = (width - panelW) / 2, py = (height - panelH) / 2;
+            int bw = 142, bh = 28, gap = 12;
+            int left = px + 17, right = left + bw + gap, row1 = py + 54, row2 = row1 + 38, row3 = row2 + 38;
+            if (inside(mouseX, mouseY, left, row1, bw, bh)) {
+                playClick("settings:rgb");
+                if (minecraft != null) minecraft.setScreen(new OreVisionColorEditorScreen(this));
+                return true;
+            }
+            if (inside(mouseX, mouseY, right, row1, bw, bh)) {
+                playClick("settings:hud");
+                if (minecraft != null) minecraft.setScreen(new OreVisionHudEditorScreen(this));
+                return true;
+            }
+            if (inside(mouseX, mouseY, left, row2, bw, bh)) {
+                playClick("settings:keys");
+                if (minecraft != null) minecraft.setScreen(new OreVisionKeybindScreen(this));
+                return true;
+            }
+            if (inside(mouseX, mouseY, right, row2, bw, bh)) {
+                playClick("settings:animations");
+                OreVisionConfig.menuAnimationsEnabled = !OreVisionConfig.menuAnimationsEnabled;
+                OreVisionConfig.save();
+                if (!OreVisionConfig.menuAnimationsEnabled) {
+                    hoverAnimations.clear();
+                    clickAnimations.clear();
+                }
+                return true;
+            }
+            if (inside(mouseX, mouseY, left + 77, row3, bw, bh)) {
+                playClick("settings:done");
+                settingsOpen = false;
+                return true;
             }
             return true;
         }
-        if (inside(mouseX, mouseY, width - 410, height - 34, 88, 20)) {
-            playClick("button:RGB");
-            if (minecraft != null) minecraft.setScreen(new OreVisionColorEditorScreen(this));
-            return true;
-        }
-        if (inside(mouseX, mouseY, width - 310, height - 34, 88, 20)) {
-            playClick("button:HUD");
-            if (minecraft != null) minecraft.setScreen(new OreVisionHudEditorScreen(this));
-            return true;
-        }
         if (inside(mouseX, mouseY, width - 214, height - 34, 92, 20)) {
-            playClick("button:Клавиши");
-            if (minecraft != null) minecraft.setScreen(new OreVisionKeybindScreen(this));
+            playClick("button:Настройки");
+            settingsOpen = true;
             return true;
         }
         if (inside(mouseX, mouseY, width - 114, height - 34, 88, 20)) {
