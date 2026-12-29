@@ -14,14 +14,14 @@ public class OreVisionScreen extends Screen {
     private final Screen parent;
 
     // Neutral graphite surfaces with the original soft violet accent.
-    private static final int GLASS = 0xE91F2026;
-    private static final int CARD = 0xE92A2C33;
-    private static final int CARD_HOVER = 0xF0373942;
+    private static final int GLASS = 0xE9161822;
+    private static final int CARD = 0xE9232530;
+    private static final int CARD_HOVER = 0xF0333542;
     private static final int ACCENT = 0xFF9B8CFF;
     private static final int ACCENT_DARK = 0xFF6256B8;
     private static final int WHITE = 0xFFF2F1F5;
     private static final int MUTED = 0xFFAAAAB4;
-    private static final int LINE = 0xFF454650;
+    private static final int LINE = 0xFF373947;
 
     private static final String[] CATEGORY_NAMES = {
         "Combat", "Movement", "Player", "Render", "Misc"
@@ -269,7 +269,7 @@ public class OreVisionScreen extends Screen {
             rounded(g, x + w - pillW - 8, top + 8, pillW, 13, 6, 0xFF393A43);
             g.drawCenteredString(font, Component.literal(count), x + w - pillW / 2 - 8, top + 11, ACCENT);
 
-            int availableTop = top + 51;
+            int availableTop = top + 44;
             g.enableScissor(x + 2, availableTop, x + w - 2, bottom - 7);
             int cy = availableTop - scroll[c];
             if (modules.isEmpty()) {
@@ -300,7 +300,7 @@ public class OreVisionScreen extends Screen {
         }
 
         // Bottom utility strip
-        rounded(g, 14, height - 38, width - 28, 26, 12, 0xE91D1F26);
+        rounded(g, 14, height - 38, width - 28, 26, 9, 0xE9161822);
         g.drawString(font, Component.literal("HOME  •  ОТКРЫТЬ МЕНЮ"), 26, height - 29, MUTED, false);
         drawBottomButton(g, width - 410, height - 34, 88, "RGB", mouseX, mouseY);
         drawBottomButton(g, width - 310, height - 34, 88, "HUD", mouseX, mouseY);
