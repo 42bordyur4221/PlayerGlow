@@ -29,7 +29,7 @@ public class OreVisionColorEditorScreen extends Screen {
 
     @Override protected void init() {
         int x = width / 2 + 20;
-        int y = height / 2 - 58;
+        int y = height / 2 - 37;
         red = channelBox(x, y, "R");
         green = channelBox(x + 76, y, "G");
         blue = channelBox(x + 152, y, "B");
@@ -117,9 +117,9 @@ public class OreVisionColorEditorScreen extends Screen {
 
         g.drawString(font, Component.literal("НАСТРОЙКА ЦВЕТА"), x + 212, y + 54, ACCENT, false);
         g.drawString(font, Component.literal(TARGETS[selected]), x + 212, y + 76, WHITE, false);
-        g.drawString(font, Component.literal("R"), x + 20 + 192, y + 104, 0xFFFF7777, false);
-        g.drawString(font, Component.literal("G"), x + 96 + 192, y + 104, 0xFF72E69A, false);
-        g.drawString(font, Component.literal("B"), x + 172 + 192, y + 104, 0xFF79A9FF, false);
+        g.drawString(font, Component.literal("R"), x + 240, y + 96, 0xFFFF7777, false);
+        g.drawString(font, Component.literal("G"), x + 316, y + 96, 0xFF72E69A, false);
+        g.drawString(font, Component.literal("B"), x + 392, y + 96, 0xFF79A9FF, false);
 
         super.render(g, mx, my, partialTick);
         int preview = 0xFF000000 | editedColor();
