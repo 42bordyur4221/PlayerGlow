@@ -17,7 +17,6 @@ public final class OreVisionConfig {
     public static boolean coordinatesHudEnabled = false;
     public static boolean armorHudEnabled = false;
     public static boolean potionHudEnabled = false;
-    public static boolean miniMapEnabled = false;
     public static boolean freecamEnabled = false;
     public static double freecamSpeed = 0.5;
     public static boolean flyHackEnabled = false;
@@ -68,7 +67,6 @@ public final class OreVisionConfig {
             coordinatesHudEnabled = Boolean.parseBoolean(p.getProperty("hud.coordinates", "false"));
             armorHudEnabled = Boolean.parseBoolean(p.getProperty("hud.armor", "false"));
             potionHudEnabled = Boolean.parseBoolean(p.getProperty("hud.potions", "false"));
-            miniMapEnabled = Boolean.parseBoolean(p.getProperty("hud.minimap", "false"));
             freecamEnabled = Boolean.parseBoolean(p.getProperty("freecam.enabled", "false"));
             freecamSpeed = clampFreecamSpeed(Double.parseDouble(p.getProperty("freecam.speed", "0.5")));
             flyHackEnabled = Boolean.parseBoolean(p.getProperty("flyhack.enabled", "false"));
@@ -131,7 +129,6 @@ public final class OreVisionConfig {
         p.setProperty("hud.coordinates", Boolean.toString(coordinatesHudEnabled));
         p.setProperty("hud.armor", Boolean.toString(armorHudEnabled));
         p.setProperty("hud.potions", Boolean.toString(potionHudEnabled));
-        p.setProperty("hud.minimap", Boolean.toString(miniMapEnabled));
         p.setProperty("freecam.enabled", Boolean.toString(freecamEnabled));
         p.setProperty("freecam.speed", Double.toString(freecamSpeed));
         p.setProperty("flyhack.enabled", Boolean.toString(flyHackEnabled));
