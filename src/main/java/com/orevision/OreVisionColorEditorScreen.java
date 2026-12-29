@@ -130,7 +130,7 @@ public class OreVisionColorEditorScreen extends Screen {
             int rowY = y + 72 + i * 25 - listScroll;
             if (rowY < y + 46 || rowY > y + 266) continue;
             OreVisionGlass.card(g, x + 14, rowY, 176, 22, selected == i ? 0xFF383448 : CARD, selected == i);
-            g.fill(x + 18, rowY + 5, x + 32, rowY + 19, 0xFF000000 | getColor(i));
+            OreVisionGlass.rounded(g, x + 18, rowY + 4, 16, 16, 8, 0xFF000000 | getColor(i));
             g.drawString(font, Component.literal(TARGETS[i]), x + 39, rowY + 7,
                 selected == i ? ACCENT : WHITE, false);
         }
