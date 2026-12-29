@@ -17,6 +17,8 @@ public final class OreVisionConfig {
     public static boolean coordinatesHudEnabled = false;
     public static boolean armorHudEnabled = false;
     public static boolean potionHudEnabled = false;
+    public static boolean freecamEnabled = false;
+    public static double freecamSpeed = 0.5;
     public static int hudCoordinatesX = 7, hudCoordinatesY = 7;
     public static int hudArmorX = 7, hudArmorY = -1;
     public static int hudPotionsX = -1, hudPotionsY = 7;
@@ -59,6 +61,8 @@ public final class OreVisionConfig {
             coordinatesHudEnabled = Boolean.parseBoolean(p.getProperty("hud.coordinates", "false"));
             armorHudEnabled = Boolean.parseBoolean(p.getProperty("hud.armor", "false"));
             potionHudEnabled = Boolean.parseBoolean(p.getProperty("hud.potions", "false"));
+            freecamEnabled = Boolean.parseBoolean(p.getProperty("freecam.enabled", "false"));
+            freecamSpeed = clampFreecamSpeed(Double.parseDouble(p.getProperty("freecam.speed", "0.5")));
             hudCoordinatesX = Math.max(0, Integer.parseInt(p.getProperty("hud.coordinates.x", "7")));
             hudCoordinatesY = Math.max(0, Integer.parseInt(p.getProperty("hud.coordinates.y", "7")));
             hudArmorX = Integer.parseInt(p.getProperty("hud.armor.x", "7"));
@@ -91,6 +95,7 @@ public final class OreVisionConfig {
             System.err.println("[OreVision] Config load failed: " + e.getMessage());
         }
     }
+    public static double clampFreecamSpeed(double value) { return Math.max(0.25, Math.min(3.0, value)); }
     public static int clampHudScale(int value) { return Math.max(50, Math.min(200, value)); }
     public static int clampRange(int value) { return Math.max(16, Math.min(128, value)); }
     public static int clampEspRange(int value) { return Math.max(16, Math.min(96, value)); }
@@ -107,6 +112,8 @@ public final class OreVisionConfig {
         p.setProperty("hud.coordinates", Boolean.toString(coordinatesHudEnabled));
         p.setProperty("hud.armor", Boolean.toString(armorHudEnabled));
         p.setProperty("hud.potions", Boolean.toString(potionHudEnabled));
+        p.setProperty("freecam.enabled", Boolean.toString(freecamEnabled));
+        p.setProperty("freecam.speed", Double.toString(freecamSpeed));
         p.setProperty("hud.coordinates.x", Integer.toString(hudCoordinatesX));
         p.setProperty("hud.coordinates.y", Integer.toString(hudCoordinatesY));
         p.setProperty("hud.armor.x", Integer.toString(hudArmorX));
