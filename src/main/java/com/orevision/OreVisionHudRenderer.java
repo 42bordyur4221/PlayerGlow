@@ -118,11 +118,12 @@ public final class OreVisionHudRenderer {
         g.fill(x, y, x + size, y + 2, 0xFF9B8CFF);
         g.drawString(mc.font, Component.literal("OREVISION"), x + 7, y + 5, TEXT, false);
 
-        // One map pixel represents one block. North is always at the top.
-        for (int dz = -range; dz < range; dz++) {
-            for (int dx = -range; dx < range; dx++) {
+        // Draw one 2x2 screen tile per 2x2 terrain blocks. This keeps the
+        // same map footprint while reducing draw calls by 4x.
+        for (int dz = -range; dz < range; dz += 2) {
+            for (int dx = -range; dx < range; dx += 2) {
                 int color = OreVisionWorldMap.colorAt(playerX + dx, playerZ + dz);
-                g.fill(centerX + dx, centerY + dz, centerX + dx + 1, centerY + dz + 1, color);
+                g.fill(centerX + dx, centerY + dz, centerX + dx + 2, centerY + dz + 2, color);
             }
         }
 
