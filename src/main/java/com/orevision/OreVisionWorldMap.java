@@ -68,32 +68,49 @@ public final class OreVisionWorldMap {
     public static void tick(Minecraft mc) {
         if (mc.player == null || mc.level == null) return;
         ensureWorld(mc);
+
+        // Process at most one new chunk per game tick. The previous implementation
+        // sampled as many as 289 chunks (74k block lookups) in a single tick.
         ChunkPos center = mc.player.chunkPosition();
-        boolean changed = false;
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        for (int cx = center.x - 8; cx <= center.x + 8; cx++) {
-            for (int cz = center.z - 8; cz <= center.z + 8; cz++) {
+        int selectedX = 0;
+        int selectedZ = 0;
+        int bestDistance = Integer.MAX_VALUE;
+        boolean found = false;
+
+        for (int dx = -8; dx <= 8; dx++) {
+            for (int dz = -8; dz <= 8; dz++) {
+                int distance = dx * dx + dz * dz;
+                if (distance >= bestDistance) continue;
+                int cx = center.x + dx;
+                int cz = center.z + dz;
                 if (!mc.level.hasChunk(cx, cz)) continue;
-                long packed = ChunkPos.asLong(cx, cz);
-                if (EXPLORED.containsKey(packed)) continue;
-                int[] pixels = new int[256];
-                for (int lx = 0; lx < 16; lx++) {
-                    for (int lz = 0; lz < 16; lz++) {
-                        int wx = cx * 16 + lx;
-                        int wz = cz * 16 + lz;
-                        int surface = mc.level.getHeight(Heightmap.Types.WORLD_SURFACE, wx, wz);
-                        pos.set(wx, Math.max(mc.level.getMinBuildHeight(), surface - 1), wz);
-                        BlockState state = mc.level.getBlockState(pos);
-                        int color = state.getMapColor(mc.level, pos).col;
-                        if (color == 0) color = 0x454545;
-                        pixels[lz * 16 + lx] = 0xFF000000 | (color & 0xFFFFFF);
-                    }
-                }
-                EXPLORED.put(packed, pixels);
-                changed = true;
+                if (EXPLORED.containsKey(ChunkPos.asLong(cx, cz))) continue;
+                selectedX = cx;
+                selectedZ = cz;
+                bestDistance = distance;
+                found = true;
             }
         }
-        if (changed && System.currentTimeMillis() - lastSave > 5000) save();
+
+        if (found) {
+            long packed = ChunkPos.asLong(selectedX, selectedZ);
+            int[] pixels = new int[256];
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+            for (int lx = 0; lx < 16; lx++) {
+                for (int lz = 0; lz < 16; lz++) {
+                    int wx = selectedX * 16 + lx;
+                    int wz = selectedZ * 16 + lz;
+                    int surface = mc.level.getHeight(Heightmap.Types.WORLD_SURFACE, wx, wz);
+                    pos.set(wx, Math.max(mc.level.getMinBuildHeight(), surface - 1), wz);
+                    BlockState state = mc.level.getBlockState(pos);
+                    int color = state.getMapColor(mc.level, pos).col;
+                    if (color == 0) color = 0x454545;
+                    pixels[lz * 16 + lx] = 0xFF000000 | (color & 0xFFFFFF);
+                }
+            }
+            EXPLORED.put(packed, pixels);
+            if (System.currentTimeMillis() - lastSave > 30000) save();
+        }
     }
 
     public static int colorAt(int blockX, int blockZ) {
