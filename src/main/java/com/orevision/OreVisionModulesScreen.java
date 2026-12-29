@@ -48,7 +48,6 @@ public class OreVisionModulesScreen extends Screen {
         };
         boolean profileHover = inside(mx, my, x + 16, y + 52, 388, 24);
         OreVisionGlass.card(g, x + 16, y + 52, 388, 24, profileHover ? 0xFF26364A : LIGHT, profileHover);
-        g.fill(x + 16, y + 52, x + 19, y + 76, ACCENT);
         g.drawString(font, Component.literal("Профиль: " + profileName + "   •   нажми, чтобы сменить"), x + 27, y + 60, WHITE, false);
 
         int index = 0;
