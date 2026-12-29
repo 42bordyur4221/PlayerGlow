@@ -103,8 +103,6 @@ public final class OreVisionGlass {
         rounded(g, x, y, w, h, r, hover ? 0xD9444058 : 0xB9272935);
         rounded(g, x + r, y, Math.max(0, w - 2 * r), 1, 1,
             hover ? 0x88FFFFFF : 0x44FFFFFF);
-        rounded(g, x, y + 3, 2, Math.max(0, h - 6), 1,
-            hover ? accent : 0x557F83A0);
         rounded(g, x + 2, y + 2, Math.max(0, w - 4), 1, 1, 0x18FFFFFF);
     }
 
