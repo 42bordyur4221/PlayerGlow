@@ -167,7 +167,8 @@ public class OreVisionScreen extends Screen {
         int h = moduleHeight(module);
         boolean hover = inside(mouseX, mouseY, x, y, w, h);
         boolean enabled = module.isEnabled();
-        rounded(g, x, y, w, h, 9, enabled ? 0xE932303C : (hover ? CARD_HOVER : CARD));
+        rounded(g, x, y, w, h, 9, enabled ? 0xD932303C : (hover ? 0xD0333542 : 0xB9232530));
+        OreVisionGlass.card(g, x, y, w, h, 0x1CFFFFFF, enabled || hover);
         rounded(g, x, y, 3, h, 2, enabled ? ACCENT : LINE);
         if (enabled) g.fill(x + 7, y + 2, x + w - 7, y + 3, 0x665F55A8);
 
@@ -223,7 +224,8 @@ public class OreVisionScreen extends Screen {
         g.fill(0, 0, width, height, 0x88060812);
 
         // Header glass bar
-        rounded(g, 14, 12, width - 28, 54, 15, 0xE91D1F26);
+        rounded(g, 14, 12, width - 28, 54, 15, 0xB91D1F2B);
+        OreVisionGlass.panel(g, 14, 12, width - 28, 54, 15, 0x301D1F2B);
         rounded(g, 14, 12, width - 28, 3, 2, ACCENT);
         g.drawString(font, Component.literal("OreVision"), 28, 24, WHITE, false);
         g.drawString(font, Component.literal("CLIENT  •  NEOFORGE 1.21.1"), 28, 42, MUTED, false);
@@ -257,7 +259,8 @@ public class OreVisionScreen extends Screen {
 
             // Each category is its own translucent vertical panel.
             rounded(g, x + 3, top + 4, w, bottom - top, 16, 0x44000000);
-            rounded(g, x, top, w, bottom - top, 16, GLASS);
+            rounded(g, x, top, w, bottom - top, 16, 0xB9161822);
+            OreVisionGlass.panel(g, x, top, w, bottom - top, 16, 0x221D2030);
             rounded(g, x + 8, top, w - 16, 3, 2, ACCENT_DARK);
             g.drawCenteredString(font, Component.literal(CATEGORY_NAMES[c]), x + w / 2, top + 12, WHITE);
             g.drawCenteredString(font, Component.literal(CATEGORY_HINTS[c]), x + w / 2, top + 27, MUTED);
@@ -300,7 +303,8 @@ public class OreVisionScreen extends Screen {
         }
 
         // Bottom utility strip
-        rounded(g, 14, height - 38, width - 28, 26, 9, 0xE9161822);
+        rounded(g, 14, height - 38, width - 28, 26, 9, 0xB9161822);
+        OreVisionGlass.panel(g, 14, height - 38, width - 28, 26, 9, 0x221D2030);
         g.drawString(font, Component.literal("HOME  •  ОТКРЫТЬ МЕНЮ"), 26, height - 29, MUTED, false);
         drawBottomButton(g, width - 410, height - 34, 88, "RGB", mouseX, mouseY);
         drawBottomButton(g, width - 310, height - 34, 88, "HUD", mouseX, mouseY);
