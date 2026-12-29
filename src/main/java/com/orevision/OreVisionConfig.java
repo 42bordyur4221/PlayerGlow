@@ -41,6 +41,11 @@ public final class OreVisionConfig {
     public static boolean espShowGameMode = true;
     public static int survivalEspColor = 0x35D9FF;
     public static int creativeEspColor = 0xFFD83D;
+    public static int menuAccentColor = 0xFF9B8CFF;
+    public static int menuAccentDarkColor = 0xFF6256B8;
+    public static int menuPanelColor = 0xFF161822;
+    public static int menuCardColor = 0xFF232530;
+    public static int menuCardHoverColor = 0xFF333542;
     public static int mobEspColor = 0xB060FF;
     public static boolean passiveMobsEspEnabled = true;
     public static boolean neutralMobsEspEnabled = true;
@@ -106,6 +111,11 @@ public final class OreVisionConfig {
             espShowGameMode = Boolean.parseBoolean(p.getProperty("esp.show_gamemode", "true"));
             survivalEspColor = parseColor(p.getProperty("esp.survival.color", "35D9FF"), 0x35D9FF);
             creativeEspColor = parseColor(p.getProperty("esp.creative.color", "FFD83D"), 0xFFD83D);
+            menuAccentColor = parseColor(p.getProperty("menu.accent", "9B8CFF"), 0x9B8CFF);
+            menuAccentDarkColor = parseColor(p.getProperty("menu.accent_dark", "6256B8"), 0x6256B8);
+            menuPanelColor = parseColor(p.getProperty("menu.panel", "161822"), 0x161822);
+            menuCardColor = parseColor(p.getProperty("menu.card", "232530"), 0x232530);
+            menuCardHoverColor = parseColor(p.getProperty("menu.card_hover", "333542"), 0x333542);
             mobEspColor = parseColor(p.getProperty("esp.mob_color", "B060FF"), 0xB060FF);
             passiveMobsEspEnabled = Boolean.parseBoolean(p.getProperty("esp.passive.enabled", "true"));
             neutralMobsEspEnabled = Boolean.parseBoolean(p.getProperty("esp.neutral.enabled", "true"));
@@ -174,6 +184,11 @@ public final class OreVisionConfig {
         p.setProperty("esp.show_gamemode", Boolean.toString(espShowGameMode));
         p.setProperty("esp.survival.color", String.format("%06X", survivalEspColor & 0xFFFFFF));
         p.setProperty("esp.creative.color", String.format("%06X", creativeEspColor & 0xFFFFFF));
+        p.setProperty("menu.accent", String.format("%06X", menuAccentColor & 0xFFFFFF));
+        p.setProperty("menu.accent_dark", String.format("%06X", menuAccentDarkColor & 0xFFFFFF));
+        p.setProperty("menu.panel", String.format("%06X", menuPanelColor & 0xFFFFFF));
+        p.setProperty("menu.card", String.format("%06X", menuCardColor & 0xFFFFFF));
+        p.setProperty("menu.card_hover", String.format("%06X", menuCardHoverColor & 0xFFFFFF));
         p.setProperty("esp.mob_color", String.format("%06X", passiveMobsEspColor & 0xFFFFFF));
         p.setProperty("esp.passive.enabled", Boolean.toString(passiveMobsEspEnabled));
         p.setProperty("esp.neutral.enabled", Boolean.toString(neutralMobsEspEnabled));
