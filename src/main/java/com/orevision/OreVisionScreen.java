@@ -66,7 +66,7 @@ public class OreVisionScreen extends Screen {
 
         int baseAlpha = (color >>> 24) & 0xFF;
         int rgb = color & 0x00FFFFFF;
-        final int samples = 4;
+        final int samples = 2;
         for (int cornerY = 0; cornerY < 2; cornerY++) {
             for (int cornerX = 0; cornerX < 2; cornerX++) {
                 int originX = cornerX == 0 ? x : x + w - r;
@@ -165,8 +165,9 @@ public class OreVisionScreen extends Screen {
         int h = moduleHeight(module);
         boolean hover = inside(mouseX, mouseY, x, y, w, h);
         boolean enabled = module.isEnabled();
-        rounded(g, x, y, w, h, 9, hover ? CARD_HOVER : CARD);
+        rounded(g, x, y, w, h, 9, enabled ? 0xE932303C : (hover ? CARD_HOVER : CARD));
         rounded(g, x, y, 3, h, 2, enabled ? ACCENT : LINE);
+        if (enabled) g.fill(x + 7, y + 2, x + w - 7, y + 3, 0x665F55A8);
 
         String name = module.name();
         int maxName = Math.max(30, w - 72);
@@ -239,6 +240,13 @@ public class OreVisionScreen extends Screen {
             g.fill(cursorX, 31, cursorX + 1, 43, ACCENT);
         }
 
+        @SuppressWarnings("unchecked")
+        List<OreVisionModule>[] visibleModules = new List[5];
+        for (int c = 0; c < 5; c++) visibleModules[c] = modulesFor(c);
+
+        int activeModules = (int) OreVisionModuleManager.all().stream().filter(OreVisionModule::isEnabled).count();
+        g.drawString(font, Component.literal(activeModules + " АКТИВНО"), width - 118, 43, MUTED, false);
+
         for (int c = 0; c < 5; c++) {
             int x = columnX(c);
             int w = columnWidth();
@@ -252,13 +260,13 @@ public class OreVisionScreen extends Screen {
             g.drawCenteredString(font, Component.literal(CATEGORY_NAMES[c]), x + w / 2, top + 12, WHITE);
             g.drawCenteredString(font, Component.literal(CATEGORY_HINTS[c]), x + w / 2, top + 27, MUTED);
             g.fill(x + 8, top + 43, x + w - 8, top + 44, LINE);
-            int enabledCount = (int) modulesFor(c).stream().filter(OreVisionModule::isEnabled).count();
-            String count = enabledCount + "/" + modulesFor(c).size();
+            List<OreVisionModule> modules = visibleModules[c];
+            int enabledCount = (int) modules.stream().filter(OreVisionModule::isEnabled).count();
+            String count = enabledCount + "/" + modules.size();
             int pillW = font.width(count) + 12;
             rounded(g, x + w - pillW - 8, top + 8, pillW, 13, 6, 0xFF393A43);
             g.drawCenteredString(font, Component.literal(count), x + w - pillW / 2 - 8, top + 11, ACCENT);
 
-            List<OreVisionModule> modules = modulesFor(c);
             int availableTop = top + 51;
             g.enableScissor(x + 2, availableTop, x + w - 2, bottom - 7);
             int cy = availableTop - scroll[c];
