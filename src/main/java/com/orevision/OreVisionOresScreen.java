@@ -31,7 +31,6 @@ public class OreVisionOresScreen extends Screen {
     private void control(GuiGraphics g, int x, int y, int w, int h, String label, int mx, int my, boolean active, int accent) {
         boolean hover = inside(mx, my, x, y, w, h);
         OreVisionGlass.card(g, x, y, w, h, active ? 0xFF203C50 : (hover ? 0xFF26364A : PANEL_LIGHT), active || hover);
-        g.fill(x, y, x + 3, y + h, accent);
         g.drawString(font, Component.literal(label), x + 10, y + (h - 8) / 2, WHITE, false);
     }
     private void drawRangeSlider(GuiGraphics g, int x, int y, int w, int value, int min, int max) {
@@ -55,9 +54,8 @@ public class OreVisionOresScreen extends Screen {
         control(g, x, y, 138, 22, (enabled ? "✓  " : "×  ") + OreVisionConfig.ORE_NAMES[index],
             mx, my, enabled, enabled ? ACCENT : LINE);
         int color = OreVisionConfig.oreColors[index] & 0xFFFFFF;
-        g.fill(x + 144, y, x + 172, y + 22, PANEL_LIGHT);
-        g.fill(x + 150, y + 4, x + 166, y + 18, 0xFF000000 | color);
-        g.fill(x + 144, y, x + 147, y + 22, selectedColorIndex == index ? ACCENT : LINE);
+        OreVisionGlass.rounded(g, x + 148, y + 1, 20, 20, 10, selectedColorIndex == index ? ACCENT : LINE);
+        OreVisionGlass.rounded(g, x + 151, y + 4, 14, 14, 7, 0xFF000000 | color);
     }
     private int nextColor(int color) {
         for (int i = 0; i < COLOR_OPTIONS.length; i++)
@@ -74,10 +72,10 @@ public class OreVisionOresScreen extends Screen {
             int cx = paletteX + 5 + (i % 4) * 27;
             int cy = paletteY + 5 + (i / 4) * 27;
             int color = 0xFF000000 | COLOR_OPTIONS[i];
-            g.fill(cx - 2, cy - 2, cx + 20, cy + 20, OreVisionConfig.oreColors[selectedColorIndex] == COLOR_OPTIONS[i] ? ACCENT : LINE);
-            g.fill(cx, cy, cx + 16, cy + 16, color);
-            if (OreVisionConfig.oreColors[selectedColorIndex] == COLOR_OPTIONS[i])
-                g.fill(cx + 5, cy + 5, cx + 11, cy + 11, 0xFFFFFFFF);
+            boolean selected = OreVisionConfig.oreColors[selectedColorIndex] == COLOR_OPTIONS[i];
+            OreVisionGlass.rounded(g, cx, cy, 18, 18, 9, selected ? ACCENT : LINE);
+            OreVisionGlass.rounded(g, cx + 2, cy + 2, 14, 14, 7, color);
+            if (selected) OreVisionGlass.rounded(g, cx + 6, cy + 6, 6, 6, 3, 0xFFFFFFFF);
         }
         g.fill(paletteX + 4, paletteY + 112, paletteX + 108, paletteY + 128, PANEL_LIGHT);
         g.drawCenteredString(font, Component.literal("Ввести RGB"), paletteX + 56, paletteY + 116, ACCENT);
