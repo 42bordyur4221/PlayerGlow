@@ -35,7 +35,7 @@ public class OreVisionEspScreen extends Screen {
     private void control(GuiGraphics g, int x, int y, int w, int h, String label,
                          int mx, int my, boolean active, int accent) {
         boolean hover = inside(mx, my, x, y, w, h);
-        g.fill(x, y, x + w, y + h, active ? 0xFF203C50 : (hover ? 0xFF26364A : PANEL_LIGHT));
+        OreVisionGlass.card(g, x, y, w, h, active ? 0xFF203C50 : (hover ? 0xFF26364A : PANEL_LIGHT), active || hover);
         g.fill(x, y, x + 3, y + h, accent);
         g.drawString(font, Component.literal(label), x + 10, y + (h - 8) / 2, WHITE, false);
     }
@@ -64,7 +64,7 @@ public class OreVisionEspScreen extends Screen {
     }
     private void colorControl(GuiGraphics g, int x, int y, int w, String label, int color, int mx, int my) {
         boolean hover = inside(mx, my, x, y, w, 22);
-        g.fill(x, y, x + w, y + 22, hover ? 0xFF26364A : PANEL_LIGHT);
+        OreVisionGlass.card(g, x, y, w, 22, hover ? 0xFF26364A : PANEL_LIGHT, hover);
         g.fill(x, y, x + 3, y + 22, ACCENT);
         g.drawString(font, Component.literal(label), x + 10, y + 7, WHITE, false);
         g.fill(x + w - 30, y + 3, x + w - 8, y + 19, LINE);
@@ -74,7 +74,7 @@ public class OreVisionEspScreen extends Screen {
     private void mobCategory(GuiGraphics g, int x, int y, int w, String label,
                               boolean enabled, int color, int mx, int my) {
         boolean hover = inside(mx, my, x, y, w, 34);
-        g.fill(x, y, x + w, y + 34, hover ? 0xFF26364A : PANEL_LIGHT);
+        OreVisionGlass.card(g, x, y, w, 34, hover ? 0xFF26364A : PANEL_LIGHT, hover);
         g.fill(x, y, x + 3, y + 34, enabled ? ACCENT : LINE);
         g.drawString(font, Component.literal(label), x + 10, y + 13, WHITE, false);
         int sx = x + w - 78;
