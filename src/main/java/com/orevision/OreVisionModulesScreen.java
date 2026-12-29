@@ -47,7 +47,7 @@ public class OreVisionModulesScreen extends Screen {
             default -> "Собственный";
         };
         boolean profileHover = inside(mx, my, x + 16, y + 52, 388, 24);
-        g.fill(x + 16, y + 52, x + 404, y + 76, profileHover ? 0xFF26364A : LIGHT);
+        OreVisionGlass.card(g, x + 16, y + 52, 388, 24, profileHover ? 0xFF26364A : LIGHT, profileHover);
         g.fill(x + 16, y + 52, x + 19, y + 76, ACCENT);
         g.drawString(font, Component.literal("Профиль: " + profileName + "   •   нажми, чтобы сменить"), x + 27, y + 60, WHITE, false);
 
@@ -57,7 +57,7 @@ public class OreVisionModulesScreen extends Screen {
             boolean enabled = module.isEnabled();
             boolean hover = inside(mx, my, x + 16, rowY, 388, 36);
             OreVisionGlass.card(g, x + 16, rowY, 388, 36, hover ? 0xB9444058 : 0x9F252936, hover);
-            g.fill(x + 16, rowY, x + 19, rowY + 36, enabled ? ACCENT : LINE);
+            
             g.drawString(font, Component.literal(module.name()), x + 28, rowY + 6, WHITE, false);
             g.drawString(font, Component.literal(module.description()), x + 28, rowY + 20, MUTED, false);
             g.fill(x + 276, rowY + 8, x + 326, rowY + 28, enabled ? 0xFF176B83 : 0xFF394657);
@@ -69,8 +69,8 @@ public class OreVisionModulesScreen extends Screen {
 
         g.drawString(font, Component.literal("Настройки модулей сохраняются отдельно от профилей."), x + 18, y + 226, MUTED, false);
         boolean backHover = inside(mx, my, x + 306, y + 230, 98, 23);
-        g.fill(x + 306, y + 230, x + 404, y + 253, backHover ? 0xFF26364A : LIGHT);
-        g.fill(x + 306, y + 230, x + 309, y + 253, ACCENT);
+        OreVisionGlass.button(g, x + 306, y + 230, 98, 23, backHover, ACCENT);
+        
         g.drawCenteredString(font, Component.literal("Назад"), x + 355, y + 238, WHITE);
     }
 
