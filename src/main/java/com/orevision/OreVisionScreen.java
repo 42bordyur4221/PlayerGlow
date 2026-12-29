@@ -66,7 +66,7 @@ public class OreVisionScreen extends Screen {
 
         int baseAlpha = (color >>> 24) & 0xFF;
         int rgb = color & 0x00FFFFFF;
-        final int samples = 2;
+        final int samples = 8;
         for (int cornerY = 0; cornerY < 2; cornerY++) {
             for (int cornerX = 0; cornerX < 2; cornerX++) {
                 int originX = cornerX == 0 ? x : x + w - r;
@@ -167,7 +167,7 @@ public class OreVisionScreen extends Screen {
         int h = moduleHeight(module);
         boolean hover = inside(mouseX, mouseY, x, y, w, h);
         boolean enabled = module.isEnabled();
-        rounded(g, x, y, w, h, 9, enabled ? 0xD932303C : (hover ? 0xD0333542 : 0xB9232530));
+        rounded(g, x, y, w, h, 13, enabled ? 0xD932303C : (hover ? 0xD0333542 : 0xB9232530));
         OreVisionGlass.card(g, x, y, w, h, 0x1CFFFFFF, enabled || hover);
         rounded(g, x, y, 3, h, 2, enabled ? ACCENT : LINE);
         if (enabled) g.fill(x + 7, y + 2, x + w - 7, y + 3, 0x665F55A8);
@@ -180,8 +180,8 @@ public class OreVisionScreen extends Screen {
         int switchW = 30;
         int sx = x + w - switchW - 8;
         int sy = y + 7;
-        rounded(g, sx, sy, switchW, 16, 8, enabled ? ACCENT_DARK : 0xFF50515B);
-        rounded(g, enabled ? sx + 16 : sx + 2, sy + 2, 12, 12, 6,
+        rounded(g, sx, sy, switchW, 18, 9, enabled ? ACCENT_DARK : 0xFF50515B);
+        rounded(g, enabled ? sx + 16 : sx + 2, sy + 2, 14, 14, 7,
             enabled ? 0xFFE9E4FF : 0xFFB0B0C0);
 
         if (h > 34) {
@@ -234,7 +234,7 @@ public class OreVisionScreen extends Screen {
         int searchW = Math.min(220, Math.max(120, width / 7));
         int searchX = width - searchW - 142;
         boolean searchHover = inside(mouseX, mouseY, searchX, 24, searchW, 25);
-        rounded(g, searchX, 24, searchW, 25, 7, searchFocused ? 0xFF3A3B44 : (searchHover ? CARD_HOVER : CARD));
+        rounded(g, searchX, 24, searchW, 25, 11, searchFocused ? 0xFF3A3B44 : (searchHover ? CARD_HOVER : CARD));
         rounded(g, searchX, 24, 3, 25, 2, searchFocused ? ACCENT : LINE);
         String searchText = search.isEmpty() ? "Поиск модулей..." : search;
         int searchColor = search.isEmpty() ? MUTED : WHITE;
@@ -258,8 +258,8 @@ public class OreVisionScreen extends Screen {
             int bottom = contentBottom();
 
             // Each category is its own translucent vertical panel.
-            rounded(g, x + 3, top + 4, w, bottom - top, 16, 0x44000000);
-            rounded(g, x, top, w, bottom - top, 16, 0xB9161822);
+            rounded(g, x + 3, top + 4, w, bottom - top, 20, 0x44000000);
+            rounded(g, x, top, w, bottom - top, 20, 0xB9161822);
             OreVisionGlass.panel(g, x, top, w, bottom - top, 16, 0x221D2030);
             rounded(g, x + 8, top, w - 16, 3, 2, ACCENT_DARK);
             g.drawCenteredString(font, Component.literal(CATEGORY_NAMES[c]), x + w / 2, top + 12, WHITE);
@@ -314,7 +314,7 @@ public class OreVisionScreen extends Screen {
 
     private void drawBottomButton(GuiGraphics g, int x, int y, int w, String label, int mx, int my) {
         boolean hover = inside(mx, my, x, y, w, 20);
-        rounded(g, x, y, w, 20, 7, hover ? CARD_HOVER : CARD);
+        rounded(g, x, y, w, 20, 10, hover ? CARD_HOVER : CARD);
         rounded(g, x, y, 3, 20, 2, hover ? ACCENT : LINE);
         g.drawCenteredString(font, Component.literal(label), x + w / 2, y + 6, WHITE);
     }
