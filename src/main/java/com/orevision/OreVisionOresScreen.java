@@ -91,12 +91,15 @@ public class OreVisionOresScreen extends Screen {
     }
     @Override
     public void render(GuiGraphics g, int mx, int my, float partialTick) {
-        renderBlurredBackground(partialTick);
+        // Crisp translucent UI: keep the game world sharp behind glass.
+        g.fill(0, 0, width, height, 0x66050A12);
         g.fill(0, 0, width, height, 0x66050A12);
         int x = px(), y = py();
         g.fill(x + 4, y + 5, x + 424, y + 269, 0x55000000);
-        g.fill(x, y, x + 420, y + 264, PANEL);
-        g.fill(x, y, x + 420, y + 3, ACCENT);
+        g.fill(x, y, x + 420, y + 264, 0xC9161822);
+        OreVisionGlass.panel(g, x, y, 420, 264, 18, 0x261D2030);
+        OreVisionGlass.accent(g, x, y, 420);
+        g.fill(x, y, x + 420, y + 2, 0x889B8CFF);
         g.drawString(font, Component.literal("OreVision  /  РУДЫ"), x + 16, y + 12, WHITE, false);
         g.drawString(font, Component.literal("ВЫБЕРИ РУДЫ, ДАЛЬНОСТЬ И ЦВЕТ"), x + 16, y + 29, MUTED, false);
         g.fill(x + 12, y + 45, x + 408, y + 46, LINE);
