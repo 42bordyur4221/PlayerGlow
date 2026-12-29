@@ -31,7 +31,7 @@ public class OreVisionScreen extends Screen {
     };
 
     private final int[] scroll = new int[5];
-    private final boolean[] expanded = new boolean[9];
+    private final boolean[] expanded = new boolean[10];
     private String search = "";
     private boolean searchFocused;
 
@@ -130,6 +130,8 @@ public class OreVisionScreen extends Screen {
 
     private int moduleHeight(OreVisionModule module) {
         int index = switch (module.id()) {
+            case "fullbright" -> 9;
+            case "fullbright" -> 9;
             case "xray" -> 0;
             case "player_esp" -> 1;
             case "mob_esp" -> 2;
@@ -300,6 +302,7 @@ public class OreVisionScreen extends Screen {
         // Bottom utility strip
         rounded(g, 14, height - 38, width - 28, 26, 12, 0xE91D1F26);
         g.drawString(font, Component.literal("HOME  •  ОТКРЫТЬ МЕНЮ"), 26, height - 29, MUTED, false);
+        drawBottomButton(g, width - 410, height - 34, 88, "RGB", mouseX, mouseY);
         drawBottomButton(g, width - 310, height - 34, 88, "HUD", mouseX, mouseY);
         drawBottomButton(g, width - 214, height - 34, 92, "Клавиши", mouseX, mouseY);
         drawBottomButton(g, width - 114, height - 34, 88, "Закрыть", mouseX, mouseY);
@@ -329,6 +332,10 @@ public class OreVisionScreen extends Screen {
         int searchX = width - searchW - 142;
         searchFocused = inside(mouseX, mouseY, searchX, 24, searchW, 25);
 
+        if (inside(mouseX, mouseY, width - 410, height - 34, 88, 20)) {
+            if (minecraft != null) minecraft.setScreen(new OreVisionColorEditorScreen(this));
+            return true;
+        }
         if (inside(mouseX, mouseY, width - 310, height - 34, 88, 20)) {
             if (minecraft != null) minecraft.setScreen(new OreVisionHudEditorScreen(this));
             return true;
