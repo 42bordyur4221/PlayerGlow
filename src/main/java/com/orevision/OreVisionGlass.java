@@ -59,32 +59,39 @@ public final class OreVisionGlass {
     }
 
     public static void panel(GuiGraphics g, int x, int y, int w, int h, int radius, int tint) {
-        g.fill(x + 3, y + 5, x + w + 3, y + h + 5, 0x44000000);
-        rounded(g, x, y, w, h, radius, tint);
-        // Subtle inner rim and top glass reflection.
-        g.fill(x + radius, y, x + w - radius, y + 1, 0x55FFFFFF);
-        g.fill(x + 1, y + radius, x + 2, y + h - radius, 0x22FFFFFF);
-        g.fill(x + 2, y + 2, x + w - 2, y + 3, 0x18FFFFFF);
-        g.fill(x + 8, y + h - 2, x + w - 8, y + h - 1, 0x18000000);
+        int r = Math.max(0, Math.min(radius, Math.min(w / 2, h / 2)));
+        // Shadow follows the same rounded silhouette; no square shadow corners.
+        rounded(g, x + 3, y + 5, w, h, r, 0x44000000);
+        rounded(g, x, y, w, h, r, tint);
+        // All reflections are rounded and clipped visually to the panel silhouette.
+        rounded(g, x + r, y, Math.max(0, w - 2 * r), 1, 1, 0x55FFFFFF);
+        rounded(g, x + 1, y + r, 1, Math.max(0, h - 2 * r), 1, 0x22FFFFFF);
+        rounded(g, x + 3, y + 2, Math.max(0, w - 6), 1, 1, 0x18FFFFFF);
+        rounded(g, x + 8, y + h - 2, Math.max(0, w - 16), 1, 1, 0x18000000);
     }
 
     public static void card(GuiGraphics g, int x, int y, int w, int h, int tint, boolean highlighted) {
-        rounded(g, x, y, w, h, Math.min(12, h / 2), tint);
+        int r = Math.min(14, h / 2);
+        rounded(g, x, y, w, h, r, tint);
         rounded(g, x + 1, y + 1, Math.max(0, w - 2), Math.max(0, h - 2),
-            Math.min(11, Math.max(0, h / 2 - 1)), 0x08FFFFFF);
-        g.fill(x + 8, y, x + w - 8, y + 1, highlighted ? 0x66C8BEFF : 0x33FFFFFF);
-        if (highlighted) rounded(g, x, y, 2, h, 1, 0xAA9B8CFF);
+            Math.max(0, r - 1), 0x08FFFFFF);
+        rounded(g, x + r, y, Math.max(0, w - 2 * r), 1, 1,
+            highlighted ? 0x66C8BEFF : 0x33FFFFFF);
+        if (highlighted) rounded(g, x, y + 3, 2, Math.max(0, h - 6), 1, 0xAA9B8CFF);
     }
 
     public static void button(GuiGraphics g, int x, int y, int w, int h, boolean hover, int accent) {
-        rounded(g, x, y, w, h, Math.min(12, h / 2), hover ? 0xD9444058 : 0xB9272935);
-        g.fill(x + 6, y, x + w - 6, y + 1, hover ? 0x88FFFFFF : 0x44FFFFFF);
-        g.fill(x, y, x + 2, y + h, hover ? accent : 0x557F83A0);
-        g.fill(x + 1, y + 1, x + w - 1, y + 2, 0x18FFFFFF);
+        int r = Math.min(14, h / 2);
+        rounded(g, x, y, w, h, r, hover ? 0xD9444058 : 0xB9272935);
+        rounded(g, x + r, y, Math.max(0, w - 2 * r), 1, 1,
+            hover ? 0x88FFFFFF : 0x44FFFFFF);
+        rounded(g, x, y + 3, 2, Math.max(0, h - 6), 1,
+            hover ? accent : 0x557F83A0);
+        rounded(g, x + 2, y + 2, Math.max(0, w - 4), 1, 1, 0x18FFFFFF);
     }
 
     public static void accent(GuiGraphics g, int x, int y, int w) {
-        g.fill(x + 8, y, x + w - 8, y + 1, 0x99C8BEFF);
-        g.fill(x + 8, y + 1, x + w - 8, y + 2, 0x449B8CFF);
+        rounded(g, x + 8, y, Math.max(0, w - 16), 1, 1, 0x99C8BEFF);
+        rounded(g, x + 8, y + 1, Math.max(0, w - 16), 1, 1, 0x449B8CFF);
     }
 }
