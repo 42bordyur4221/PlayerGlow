@@ -97,8 +97,8 @@ public class OreVisionKeybindScreen extends Screen {
             int rowY = y + 78 + i * 36;
             boolean active = waitingFor == i;
             boolean hover = inside(mx, my, x + 18, rowY, 384, 32);
-            g.fill(x + 18, rowY, x + 402, rowY + 32, active ? 0xFF203C50 : (hover ? 0xFF26364A : PANEL_LIGHT));
-            g.fill(x + 18, rowY, x + 20, rowY + 32, active ? ACCENT : LINE);
+            OreVisionGlass.card(g, x + 18, rowY, 384, 32, active ? 0xFF203C50 : (hover ? 0xFF26364A : PANEL_LIGHT), active || hover);
+            
             g.drawString(font, Component.literal(NAMES[i]), x + 30, rowY + 12, WHITE, false);
             g.fill(x + 258, rowY + 5, x + 280, rowY + 27, 0xFF101B29);
             g.drawCenteredString(font, Component.literal("↺"), x + 269, rowY + 12, MUTED);
@@ -110,11 +110,11 @@ public class OreVisionKeybindScreen extends Screen {
 
         boolean resetHover = inside(mx, my, x + 18, y + 290, 174, 28);
         boolean backHover = inside(mx, my, x + 306, y + 290, 96, 28);
-        g.fill(x + 18, y + 290, x + 192, y + 318, resetHover ? 0xFF26364A : PANEL_LIGHT);
-        g.fill(x + 18, y + 290, x + 20, y + 318, LINE);
+        OreVisionGlass.button(g, x + 18, y + 290, 174, 28, resetHover, ACCENT);
+        
         g.drawString(font, Component.literal("Сбросить по умолчанию"), x + 28, y + 300, WHITE, false);
-        g.fill(x + 306, y + 290, x + 402, y + 318, backHover ? 0xFF26364A : PANEL_LIGHT);
-        g.fill(x + 306, y + 290, x + 308, y + 318, ACCENT);
+        OreVisionGlass.button(g, x + 306, y + 290, 96, 28, backHover, ACCENT);
+        
         g.drawString(font, Component.literal("Назад"), x + 339, y + 300, WHITE, false);
     }
 
