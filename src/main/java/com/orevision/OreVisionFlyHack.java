@@ -33,7 +33,7 @@ public final class OreVisionFlyHack {
 
         float yaw = player.getYRot() * ((float)Math.PI / 180.0F);
         Vec3 forward = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
-        Vec3 right = new Vec3(Math.cos(yaw), 0, Math.sin(yaw));
+        Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw));
         Vec3 movement = Vec3.ZERO;
         if (mc.options.keyUp.isDown()) movement = movement.add(forward);
         if (mc.options.keyDown.isDown()) movement = movement.subtract(forward);
