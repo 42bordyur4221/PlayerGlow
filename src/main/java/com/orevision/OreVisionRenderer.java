@@ -82,10 +82,16 @@ public final class OreVisionRenderer {
         List<LabelTarget> labelTargets = new ArrayList<>();
         if (OreVisionConfig.playersEnabled) {
             for (Player target : mc.level.players()) {
-                if (target == mc.player || !target.isAlive()) continue;
+                if (target == mc.player) continue;
+                boolean spectator = target.isSpectator();
+                if (spectator) {
+                    if (!OreVisionConfig.spectatorsEspEnabled) continue;
+                } else if (!target.isAlive()) {
+                    continue;
+                }
                 double distance = mc.player.distanceTo(target);
                 if (distance > OreVisionConfig.espRange) continue;
-                int color = OreVisionConfig.playerEspColor;
+                int color = spectator ? OreVisionConfig.spectatorEspColor : OreVisionConfig.playerEspColor;
                 LevelRenderer.renderLineBox(pose, lines, target.getBoundingBox().inflate(0.04),
                     red(color), green(color), blue(color), 1.0F);
                 labelTargets.add(new LabelTarget(target, color));
