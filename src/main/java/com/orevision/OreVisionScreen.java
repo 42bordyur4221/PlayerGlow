@@ -8,6 +8,8 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.HashMap;
+import java.util.Map;
 
 /** Full-screen glass-style module dashboard. Existing module logic remains in the module registry. */
 public class OreVisionScreen extends Screen {
@@ -35,6 +37,8 @@ public class OreVisionScreen extends Screen {
     private String search = "";
     private boolean searchFocused;
     private String draggingSpeedModule = null;
+    private final Map<String, Float> hoverAnimations = new HashMap<>();
+    private int introTicks;
 
     public OreVisionScreen(Screen parent) {
         super(Component.literal("OreVision"));
@@ -131,8 +135,15 @@ public class OreVisionScreen extends Screen {
         int h = moduleHeight(module);
         boolean hover = inside(mouseX, mouseY, x, y, w, h);
         boolean enabled = module.isEnabled();
-        rounded(g, x, y, w, h, 13, enabled ? 0xD932303C : (hover ? 0xD0333542 : 0xB9232530));
-        OreVisionGlass.card(g, x, y, w, h, 0x1CFFFFFF, enabled || hover);
+        float hoverValue = hoverAnimations.getOrDefault(module.id(), 0.0f);
+        float targetHover = OreVisionConfig.menuAnimationsEnabled && hover ? 1.0f : 0.0f;
+        hoverValue += (targetHover - hoverValue) * 0.28f;
+        if (Math.abs(targetHover - hoverValue) < 0.01f) hoverValue = targetHover;
+        hoverAnimations.put(module.id(), hoverValue);
+        int baseTint = enabled ? 0xD932303C : 0xB9232530;
+        int hoverTint = enabled ? 0xE0444058 : 0xD0333542;
+        rounded(g, x, y, w, h, 13, mixColor(baseTint, hoverTint, hoverValue));
+        OreVisionGlass.card(g, x, y, w, h, 0x12FFFFFF, enabled || hoverValue > 0.08f);
         if (enabled) g.fill(x + 7, y + 2, x + w - 7, y + 3, 0x665F55A8);
 
         String name = module.name();
@@ -189,6 +200,21 @@ public class OreVisionScreen extends Screen {
     }
 
     @Override
+    public void tick() {
+        super.tick();
+        if (introTicks < 12) introTicks++;
+    }
+
+    private static int mixColor(int from, int to, float amount) {
+        float t = Math.max(0.0f, Math.min(1.0f, amount));
+        int a = (int)(((from >>> 24) & 255) + ((((to >>> 24) & 255) - ((from >>> 24) & 255)) * t));
+        int r = (int)(((from >>> 16) & 255) + ((((to >>> 16) & 255) - ((from >>> 16) & 255)) * t));
+        int gr = (int)(((from >>> 8) & 255) + ((((to >>> 8) & 255) - ((from >>> 8) & 255)) * t));
+        int b = (int)((from & 255) + (((to & 255) - (from & 255)) * t));
+        return (a << 24) | (r << 16) | (gr << 8) | b;
+    }
+
+    @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         // Apply the user's saved RGB theme before drawing this frame.
         GLASS = 0xE9000000 | OreVisionConfig.menuPanelColor;
@@ -202,7 +228,10 @@ public class OreVisionScreen extends Screen {
         // Header glass bar
         rounded(g, 14, 12, width - 28, 54, 15, (0xB9000000 | OreVisionConfig.menuPanelColor));
         OreVisionGlass.panel(g, 14, 12, width - 28, 54, 15, 0x301D1F2B);
-        rounded(g, 14, 12, width - 28, 3, 2, ACCENT);
+        int introWidth = OreVisionConfig.menuAnimationsEnabled
+            ? Math.max(1, (int)((width - 28) * Math.min(1.0f, introTicks / 12.0f)))
+            : width - 28;
+        rounded(g, 14 + (width - 28 - introWidth) / 2, 12, introWidth, 3, 2, ACCENT);
         g.drawString(font, Component.literal("OreVision"), 28, 24, WHITE, false);
         g.drawString(font, Component.literal("CLIENT  •  NEOFORGE 1.21.1"), 28, 42, MUTED, false);
         g.drawString(font, Component.literal("MODULES"), width - 118, 27, ACCENT, false);
@@ -282,6 +311,9 @@ public class OreVisionScreen extends Screen {
         rounded(g, 14, height - 38, width - 28, 26, 9, (0xB9000000 | OreVisionConfig.menuPanelColor));
         OreVisionGlass.panel(g, 14, height - 38, width - 28, 26, 9, 0x221D2030);
         g.drawString(font, Component.literal("HOME  •  ОТКРЫТЬ МЕНЮ"), 26, height - 29, MUTED, false);
+        String animationLabel = "АНИМАЦИИ: " + (OreVisionConfig.menuAnimationsEnabled ? "ВКЛ" : "ВЫКЛ");
+        g.drawString(font, Component.literal(animationLabel), 205, height - 29,
+            OreVisionConfig.menuAnimationsEnabled ? ACCENT : MUTED, false);
         drawBottomButton(g, width - 410, height - 34, 88, "RGB", mouseX, mouseY);
         drawBottomButton(g, width - 310, height - 34, 88, "HUD", mouseX, mouseY);
         drawBottomButton(g, width - 214, height - 34, 92, "Клавиши", mouseX, mouseY);
@@ -311,6 +343,12 @@ public class OreVisionScreen extends Screen {
         int searchX = width - searchW - 142;
         searchFocused = inside(mouseX, mouseY, searchX, 24, searchW, 25);
 
+        if (inside(mouseX, mouseY, 195, height - 34, 112, 20)) {
+            OreVisionConfig.menuAnimationsEnabled = !OreVisionConfig.menuAnimationsEnabled;
+            OreVisionConfig.save();
+            if (!OreVisionConfig.menuAnimationsEnabled) hoverAnimations.clear();
+            return true;
+        }
         if (inside(mouseX, mouseY, width - 410, height - 34, 88, 20)) {
             if (minecraft != null) minecraft.setScreen(new OreVisionColorEditorScreen(this));
             return true;
