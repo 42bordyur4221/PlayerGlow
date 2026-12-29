@@ -96,7 +96,8 @@ public class OreVisionColorEditorScreen extends Screen {
         g.fill(0, 0, width, height, 0xD9060812);
         int x = width / 2 - 220, y = height / 2 - 145;
         g.fill(x + 4, y + 5, x + 444, y + 295, 0x55000000);
-        g.fill(x, y, x + 440, y + 290, PANEL);
+        g.fill(x, y, x + 440, y + 290, 0xC9161822);
+        OreVisionGlass.panel(g, x, y, 440, 290, 18, 0x261D2030);
         g.fill(x, y, x + 440, y + 3, ACCENT);
         g.drawString(font, Component.literal("OreVision  /  ОБЩИЙ RGB-РЕДАКТОР"), x + 16, y + 14, WHITE, false);
         g.drawString(font, Component.literal("Один редактор для ESP и всех руд"), x + 16, y + 31, MUTED, false);
