@@ -192,7 +192,7 @@ public class OreVisionScreen extends Screen {
         g.fill(0, 0, width, height, 0x88060812);
 
         // Header glass bar
-        rounded(g, 14, 12, width - 28, 54, 15, 0xB91D1F2B);
+        rounded(g, 14, 12, width - 28, 54, 15, (0xB9000000 | OreVisionConfig.menuPanelColor));
         OreVisionGlass.panel(g, 14, 12, width - 28, 54, 15, 0x301D1F2B);
         rounded(g, 14, 12, width - 28, 3, 2, ACCENT);
         g.drawString(font, Component.literal("OreVision"), 28, 24, WHITE, false);
@@ -227,7 +227,7 @@ public class OreVisionScreen extends Screen {
 
             // Each category is its own translucent vertical panel.
             rounded(g, x + 3, top + 4, w, bottom - top, 20, 0x44000000);
-            rounded(g, x, top, w, bottom - top, 20, 0xB9161822);
+            rounded(g, x, top, w, bottom - top, 20, (0xB9000000 | OreVisionConfig.menuPanelColor));
             OreVisionGlass.panel(g, x, top, w, bottom - top, 16, 0x221D2030);
             rounded(g, x + 8, top, w - 16, 3, 2, ACCENT_DARK);
             g.drawCenteredString(font, Component.literal(CATEGORY_NAMES[c]), x + w / 2, top + 12, WHITE);
@@ -271,7 +271,7 @@ public class OreVisionScreen extends Screen {
         }
 
         // Bottom utility strip
-        rounded(g, 14, height - 38, width - 28, 26, 9, 0xB9161822);
+        rounded(g, 14, height - 38, width - 28, 26, 9, (0xB9000000 | OreVisionConfig.menuPanelColor));
         OreVisionGlass.panel(g, 14, height - 38, width - 28, 26, 9, 0x221D2030);
         g.drawString(font, Component.literal("HOME  •  ОТКРЫТЬ МЕНЮ"), 26, height - 29, MUTED, false);
         drawBottomButton(g, width - 410, height - 34, 88, "RGB", mouseX, mouseY);
