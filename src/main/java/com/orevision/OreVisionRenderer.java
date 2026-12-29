@@ -153,7 +153,8 @@ public final class OreVisionRenderer {
 
     private static void renderEspLabel(Minecraft mc, PoseStack pose, MultiBufferSource buffers,
                                        LivingEntity target, Vec3 camera, float partialTick, double distance, int color) {
-        if (!OreVisionConfig.espShowNames && !OreVisionConfig.espShowDistance) return;
+        boolean showDistance = target instanceof Player ? OreVisionConfig.espShowDistance : OreVisionConfig.espShowMobDistance;
+        if (!OreVisionConfig.espShowNames && !showDistance) return;
 
         StringBuilder label = new StringBuilder();
         if (OreVisionConfig.espShowNames) label.append(target.getName().getString());
@@ -164,7 +165,7 @@ public final class OreVisionRenderer {
             if (!label.isEmpty()) label.append(" §7• ");
             label.append(modeName);
         }
-        if (OreVisionConfig.espShowDistance) {
+        if (showDistance) {
             if (!label.isEmpty()) label.append(" §7• ");
             label.append(String.format(Locale.ROOT, "%.0fm", distance));
         }
