@@ -186,7 +186,8 @@ public class OreVisionScreen extends Screen {
 
         if (h > 34) {
             // Fade expanded content in and out in sync with the card's height animation.
-            float reveal = smoothStep((h - 34.0f) / Math.max(1.0f, targetModuleHeight(module) - 34.0f));
+            float expandedRange = (module.id().equals("freecam") || module.id().equals("flyhack")) ? 70.0f : 52.0f;
+            float reveal = smoothStep((h - 34.0f) / expandedRange);
             int dividerColor = withAlpha(LINE, reveal);
             int descColor = withAlpha(MUTED, reveal);
             int statusColor = withAlpha(enabled ? ACCENT : MUTED, reveal);
