@@ -71,11 +71,11 @@ public class OreVisionColorEditorScreen extends Screen {
     private void drawSlider(GuiGraphics g, int x, int y, int w, String label, int value, int color) {
         g.drawString(font, Component.literal(label), x, y - 10, color, false);
         g.drawString(font, Component.literal(Integer.toString(value)), x + w - 24, y - 10, WHITE, false);
-        g.fill(x, y, x + w, y + 6, 0xFF41434D);
+        OreVisionGlass.rounded(g, x, y, w, 6, 3, 0xFF41434D);
         int filled = (int)((w - 6) * (value / 255.0));
-        g.fill(x, y, x + filled + 3, y + 6, color);
+        OreVisionGlass.rounded(g, x, y, Math.max(6, filled + 3), 6, 3, color);
         int knobX = x + filled;
-        g.fill(knobX, y - 3, knobX + 7, y + 10, WHITE);
+        OreVisionGlass.rounded(g, knobX - 2, y - 3, 10, 12, 6, WHITE);
     }
 
     private void updateSlider(double mouseX, int channel) {
@@ -107,7 +107,7 @@ public class OreVisionColorEditorScreen extends Screen {
         for (int i = 0; i < TARGETS.length; i++) {
             int rowY = y + 72 + i * 25 - listScroll;
             if (rowY < y + 46 || rowY > y + 266) continue;
-            g.fill(x + 14, rowY, x + 190, rowY + 22, selected == i ? 0xFF383448 : CARD);
+            OreVisionGlass.card(g, x + 14, rowY, 176, 22, selected == i ? 0xFF383448 : CARD, selected == i);
             g.fill(x + 18, rowY + 5, x + 32, rowY + 19, 0xFF000000 | getColor(i));
             g.drawString(font, Component.literal(TARGETS[i]), x + 39, rowY + 7,
                 selected == i ? ACCENT : WHITE, false);
@@ -121,7 +121,7 @@ public class OreVisionColorEditorScreen extends Screen {
         drawSlider(g, x + 212, y + 167, 208, "B", blue, 0xFF79A9FF);
 
         int preview = 0xFF000000 | editedColor();
-        g.fill(x + 212, y + 185, x + 420, y + 205, preview);
+        OreVisionGlass.rounded(g, x + 212, y + 185, 208, 20, 8, preview);
         g.drawString(font, Component.literal(String.format("#%06X", editedColor())), x + 212, y + 207, MUTED, false);
 
         button(g, x + 212, y + 215, 96, "Применить", mx, my, ACCENT);
@@ -130,7 +130,7 @@ public class OreVisionColorEditorScreen extends Screen {
     }
 
     private void button(GuiGraphics g, int x, int y, int w, String label, int mx, int my, int color) {
-        g.fill(x, y, x + w, y + 25, mx >= x && mx <= x + w && my >= y && my <= y + 25 ? color : CARD);
+        OreVisionGlass.button(g, x, y, w, 25, mx >= x && mx <= x + w && my >= y && my <= y + 25, color);
         g.drawCenteredString(font, Component.literal(label), x + w / 2, y + 9, WHITE);
     }
 
