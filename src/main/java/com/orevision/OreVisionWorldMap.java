@@ -163,25 +163,49 @@ public final class OreVisionWorldMap {
             g.fill(0, 40, width, 42, 0xFF9B8CFF);
             g.drawString(font, "OREVISION  /  WORLD MAP", 18, 13, 0xFFF2F1F5, false);
             g.drawString(font, "Исследовано чанков: " + EXPLORED.size(), width - 190, 13, 0xFFB9B6C8, false);
+
             Minecraft mc = Minecraft.getInstance();
             if (mc.player != null) {
                 int playerX = mc.player.getBlockX();
                 int playerZ = mc.player.getBlockZ();
                 double centerX = width / 2.0 + offsetX;
                 double centerY = height / 2.0 + offsetZ;
-                int minX = playerX + (int)Math.floor((-centerX) / zoom) - 2;
-                int maxX = playerX + (int)Math.ceil((width - centerX) / zoom) + 2;
-                int minZ = playerZ + (int)Math.floor((42 - centerY) / zoom) - 2;
-                int maxZ = playerZ + (int)Math.ceil((height - 38 - centerY) / zoom) + 2;
+
+                // Bound work per frame. At distant zoom levels, aggregate several
+                // terrain blocks into one crisp square instead of drawing millions
+                // of sub-pixel rectangles.
+                double visibleBlocksX = width / zoom;
+                double visibleBlocksZ = (height - 78.0) / zoom;
+                int sampleStep = Math.max(1, (int)Math.ceil(
+                    Math.sqrt((visibleBlocksX * visibleBlocksZ) / 100000.0)));
+                int minX = playerX + (int)Math.floor((-centerX) / zoom) - sampleStep;
+                int maxX = playerX + (int)Math.ceil((width - centerX) / zoom) + sampleStep;
+                int minZ = playerZ + (int)Math.floor((42 - centerY) / zoom) - sampleStep;
+                int maxZ = playerZ + (int)Math.ceil((height - 38 - centerY) / zoom) + sampleStep;
+
+                // Align sampling to world coordinates so the map does not shimmer
+                // while panning. Merge adjacent equal colours into one draw call.
+                minX = Math.floorDiv(minX, sampleStep) * sampleStep;
+                minZ = Math.floorDiv(minZ, sampleStep) * sampleStep;
+                int tileSize = Math.max(1, (int)Math.ceil(sampleStep * zoom));
                 g.enableScissor(0, 42, width, height - 36);
-                for (int bz = minZ; bz <= maxZ; bz++) {
+                for (int bz = minZ; bz <= maxZ; bz += sampleStep) {
                     int py = (int)Math.floor(centerY + (bz - playerZ) * zoom);
-                    for (int bx = minX; bx <= maxX; bx++) {
-                        int px = (int)Math.floor(centerX + (bx - playerX) * zoom);
-                        g.fill(px, py, px + Math.max(1, (int)Math.ceil(zoom)), py + Math.max(1, (int)Math.ceil(zoom)), colorAt(bx, bz));
+                    int runStart = minX;
+                    int runColor = colorAt(minX, bz);
+                    for (int bx = minX + sampleStep; bx <= maxX + sampleStep; bx += sampleStep) {
+                        int color = bx <= maxX ? colorAt(bx, bz) : ~runColor;
+                        if (color != runColor) {
+                            int px = (int)Math.floor(centerX + (runStart - playerX) * zoom);
+                            int right = (int)Math.floor(centerX + (bx - playerX) * zoom);
+                            g.fill(px, py, Math.max(px + 1, right), py + tileSize, runColor);
+                            runStart = bx;
+                            runColor = color;
+                        }
                     }
                 }
                 g.disableScissor();
+
                 int markerX = (int)centerX;
                 int markerY = (int)centerY;
                 g.fill(markerX - 5, markerY - 5, markerX + 6, markerY + 6, 0xFFFFFFFF);
@@ -217,7 +241,7 @@ public final class OreVisionWorldMap {
 
         @Override
         public boolean mouseScrolled(double x, double y, double sx, double sy) {
-            zoom = Math.max(0.5, Math.min(12.0, zoom * (sy > 0 ? 1.2 : 1.0 / 1.2)));
+            zoom = Math.max(1.0, Math.min(12.0, zoom * (sy > 0 ? 1.2 : 1.0 / 1.2)));
             return true;
         }
 
