@@ -42,6 +42,9 @@ public final class OreVisionModuleManager {
         MODULES.add(new OreVisionModule("potion_hud", "Эффекты HUD", "Активные эффекты и оставшееся время",
             OreVisionModule.Category.HUD, () -> OreVisionConfig.potionHudEnabled,
             value -> OreVisionConfig.potionHudEnabled = value, null));
+        MODULES.add(new OreVisionModule("minimap", "MiniMap", "Мини-карта: игроки и мобы поблизости",
+            OreVisionModule.Category.HUD, () -> OreVisionConfig.miniMapEnabled,
+            value -> OreVisionConfig.miniMapEnabled = value, null));
         registered = true;
     }
 
