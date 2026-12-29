@@ -154,6 +154,7 @@ public class OreVisionScreen extends Screen {
             case "armor_hud" -> 5;
             case "potion_hud" -> 6;
             case "freecam" -> 7;
+            case "flyhack" -> 8;
             default -> 6;
         };
     }
@@ -184,7 +185,9 @@ public class OreVisionScreen extends Screen {
             int maxDesc = Math.max(30, w - 18);
             if (font.width(desc) > maxDesc) desc = font.plainSubstrByWidth(desc, maxDesc - 4) + "…";
             g.drawString(font, Component.literal(desc), x + 10, y + 37, MUTED, false);
-            g.drawString(font, Component.literal(enabled ? "Включён" : "Выключен"),
+            String hotkey = module.keyMapping() == null ? "Без клавиши"
+                : module.keyMapping().getKey().getDisplayName().getString();
+            g.drawString(font, Component.literal((enabled ? "Включён" : "Выключен") + "  •  " + hotkey),
                 x + 10, y + 51, enabled ? ACCENT : MUTED, false);
             if (module.id().equals("freecam") || module.id().equals("flyhack")) {
                 double moduleSpeed = module.id().equals("freecam") ? OreVisionConfig.freecamSpeed : OreVisionConfig.flyHackSpeed;
