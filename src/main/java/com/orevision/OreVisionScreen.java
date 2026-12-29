@@ -34,6 +34,7 @@ public class OreVisionScreen extends Screen {
     private final boolean[] expanded = new boolean[10];
     private String search = "";
     private boolean searchFocused;
+    private String draggingSpeedModule = null;
 
     public OreVisionScreen(Screen parent) {
         super(Component.literal("OreVision"));
@@ -105,7 +106,7 @@ public class OreVisionScreen extends Screen {
             case "flyhack" -> 8;
             default -> 6;
         };
-        return expanded[index] ? 86 : 34;
+        return expanded[index] ? ((module.id().equals("freecam") || module.id().equals("flyhack")) ? 104 : 86) : 34;
     }
 
     private int moduleIndex(OreVisionModule module) {
@@ -165,6 +166,13 @@ public class OreVisionScreen extends Screen {
                 double moduleSpeed = module.id().equals("freecam") ? OreVisionConfig.freecamSpeed : OreVisionConfig.flyHackSpeed;
                 String speed = String.format(Locale.ROOT, "Скорость: %.2f  •  Ctrl: ×3", moduleSpeed);
                 g.drawString(font, Component.literal(speed), x + 10, y + 68, ACCENT, false);
+                int sliderX = x + 10, sliderY = y + 88, sliderW = w - 20;
+                double minSpeed = module.id().equals("freecam") ? 0.25 : 0.2;
+                double progress = (moduleSpeed - minSpeed) / (3.0 - minSpeed);
+                rounded(g, sliderX, sliderY, sliderW, 6, 3, 0xFF484956);
+                rounded(g, sliderX, sliderY, Math.max(6, (int)(sliderW * progress)), 6, 3, ACCENT_DARK);
+                int knobX = sliderX + (int)((sliderW - 8) * progress);
+                rounded(g, knobX, sliderY - 3, 8, 12, 4, 0xFFE9E4FF);
             } else if (hasSettings(module)) {
                 String action = "НАСТРОИТЬ  →";
                 g.drawString(font, Component.literal(action), x + 10, y + 68, ACCENT, false);
@@ -331,16 +339,11 @@ public class OreVisionScreen extends Screen {
             for (OreVisionModule module : modulesFor(c)) {
                 int h = moduleHeight(module);
                 if (inside(mouseX, mouseY, x + 7, cy, w - 14, h)) {
-                    if ((module.id().equals("freecam") || module.id().equals("flyhack")) && h > 34 && mouseY >= cy + 62) {
-                        if (module.id().equals("freecam")) {
-                            OreVisionConfig.freecamSpeed = OreVisionConfig.clampFreecamSpeed(
-                                OreVisionConfig.freecamSpeed >= 3.0 ? 0.25 : OreVisionConfig.freecamSpeed + 0.25);
-                        } else {
-                            OreVisionConfig.flyHackSpeed = OreVisionConfig.clampFlyHackSpeed(
-                                OreVisionConfig.flyHackSpeed >= 3.0 ? 0.2 : OreVisionConfig.flyHackSpeed + 0.2);
-                        }
-                        OreVisionConfig.save();
-                    } else if (h > 34 && mouseY >= cy + 62 && hasSettings(module)) {
+                    if ((module.id().equals("freecam") || module.id().equals("flyhack")) && h > 34 && mouseY >= cy + 78 && mouseY <= cy + 101) {
+                        draggingSpeedModule = module.id();
+                        updateSpeedFromMouse(module.id(), mouseX, x + 7, w - 14);
+                    } else if (h > 34 && mouseY >= cy + 62 && hasSettings(module)
+                        && !module.id().equals("freecam") && !module.id().equals("flyhack")) {
                         openSettings(module);
                     } else if (mouseX >= x + w - 48 && mouseY < cy + 28) {
                         module.toggle();
@@ -361,6 +364,41 @@ public class OreVisionScreen extends Screen {
     }
 
     @Override
+
+    private void updateSpeedFromMouse(String moduleId, double mouseX, int cardX, int cardW) {
+        int sliderX = cardX + 17;
+        int sliderW = cardW - 34;
+        double progress = Math.max(0.0, Math.min(1.0, (mouseX - sliderX) / Math.max(1.0, sliderW)));
+        if (moduleId.equals("freecam")) {
+            OreVisionConfig.freecamSpeed = OreVisionConfig.clampFreecamSpeed(0.25 + progress * 2.75);
+        } else if (moduleId.equals("flyhack")) {
+            OreVisionConfig.flyHackSpeed = OreVisionConfig.clampFlyHackSpeed(0.2 + progress * 2.8);
+        }
+        OreVisionConfig.save();
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (button == 0 && draggingSpeedModule != null) {
+            for (int c = 0; c < 5; c++) {
+                int x = columnX(c), w = columnWidth();
+                for (OreVisionModule module : modulesFor(c)) {
+                    if (module.id().equals(draggingSpeedModule)) {
+                        updateSpeedFromMouse(module.id(), mouseX, x + 7, w - 14);
+                        return true;
+                    }
+                }
+            }
+        }
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (button == 0) draggingSpeedModule = null;
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         for (int c = 0; c < 5; c++) {
             int x = columnX(c);
