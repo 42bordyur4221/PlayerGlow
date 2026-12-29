@@ -51,29 +51,23 @@ public final class OreVisionGlass {
             return;
         }
 
-        int baseAlpha = (color >>> 24) & 255;
-        int rgb = color & 0x00FFFFFF;
-        // 16x coverage is precomputed once per radius, not recalculated for every frame.
-        CornerMask mask = CornerMask.forRadius(r);
-
-        // One central fill plus cached corner scanlines keeps draw calls low.
-        if (h > 2 * r) g.fill(x, y + r, x + w, y + h - r, color);
-        for (int row = 0; row < r; row++) {
-            int inset = mask.inset[row];
-            int edgeAlpha = (baseAlpha * mask.coverage[row] + 127) / 255;
+        // Approximate rounded corners with a small number of cached-radius bands.
+        // This replaces dozens of tiny fill calls per panel/card with at most 17.
+        int bands = Math.min(8, r);
+        int bandHeight = (r + bands - 1) / bands;
+        for (int band = 0; band < bands; band++) {
+            int y0 = band * bandHeight;
+            int y1 = Math.min(r, y0 + bandHeight);
+            if (y0 >= y1) continue;
+            double mid = (y0 + y1) * 0.5;
+            double dy = r - mid;
+            int inset = Math.max(0, (int)Math.round(r - Math.sqrt(Math.max(0.0, (double)r * r - dy * dy))));
             int left = x + inset, right = x + w - inset;
-            if (right > left) {
-                g.fill(left + (edgeAlpha > 0 ? 1 : 0), y + row, right - (edgeAlpha > 0 ? 1 : 0), y + row + 1, color);
-                g.fill(left + (edgeAlpha > 0 ? 1 : 0), y + h - row - 1, right - (edgeAlpha > 0 ? 1 : 0), y + h - row, color);
-            }
-            if (edgeAlpha > 0 && inset < r) {
-                int edgeColor = (edgeAlpha << 24) | rgb;
-                g.fill(left, y + row, left + 1, y + row + 1, edgeColor);
-                g.fill(right - 1, y + row, right, y + row + 1, edgeColor);
-                g.fill(left, y + h - row - 1, left + 1, y + h - row, edgeColor);
-                g.fill(right - 1, y + h - row - 1, right, y + h - row, edgeColor);
-            }
+            if (right <= left) continue;
+            g.fill(left, y + y0, right, y + y1, color);
+            g.fill(left, y + h - y1, right, y + h - y0, color);
         }
+        if (h > 2 * r) g.fill(x, y + r, x + w, y + h - r, color);
     }
 
     public static void panel(GuiGraphics g, int x, int y, int w, int h, int radius, int tint) {
