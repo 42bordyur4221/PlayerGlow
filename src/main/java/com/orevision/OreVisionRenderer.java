@@ -156,19 +156,15 @@ public final class OreVisionRenderer {
         boolean showDistance = target instanceof Player ? OreVisionConfig.espShowDistance : OreVisionConfig.espShowMobDistance;
         if (!OreVisionConfig.espShowNames && !showDistance) return;
 
-        StringBuilder label = new StringBuilder();
-        if (OreVisionConfig.espShowNames) label.append(target.getName().getString());
+        String name = OreVisionConfig.espShowNames ? target.getName().getString() : "";
+        String gameMode = "";
         if (target instanceof Player player && OreVisionConfig.espShowGameMode) {
             GameType mode = getPlayerGameMode(mc, player);
-            String modeName = mode == GameType.CREATIVE ? "Креатив"
+            gameMode = mode == GameType.CREATIVE ? "Креатив"
                 : mode == GameType.SPECTATOR ? "Спектатор" : "Выживание";
-            if (!label.isEmpty()) label.append(" §7• ");
-            label.append(modeName);
         }
-        if (showDistance) {
-            if (!label.isEmpty()) label.append(" §7• ");
-            label.append(String.format(Locale.ROOT, "%.0fm", distance));
-        }
+        String distanceText = showDistance ? String.format(Locale.ROOT, "%.1f м", distance) : "";
+        if (name.isEmpty() && gameMode.isEmpty() && distanceText.isEmpty()) return;
 
         Vec3 position = target.getPosition(partialTick);
         pose.pushPose();
@@ -176,11 +172,27 @@ public final class OreVisionRenderer {
         pose.translate(position.x, position.y + target.getBbHeight() + 0.35, position.z);
         pose.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
         pose.scale(-0.025F, -0.025F, 0.025F);
-        String text = label.toString();
-        mc.font.drawInBatch(Component.literal(text), -mc.font.width(text) / 2.0F, 0,
-            0xFF000000 | (color & 0xFFFFFF), true, pose.last().pose(), buffers, Font.DisplayMode.SEE_THROUGH,
-            0x40000000, 15728880);
+
+        int line = 0;
+        if (!name.isEmpty()) {
+            drawCenteredLabel(mc, pose, buffers, name, 0xFF000000 | (color & 0xFFFFFF), line++);
+        }
+        if (!gameMode.isEmpty()) {
+            drawCenteredLabel(mc, pose, buffers, gameMode, 0xFFE0E0E0, line++);
+        }
+        if (!distanceText.isEmpty()) {
+            // Draw mob distance on its own line so it never depends on the name setting.
+            drawCenteredLabel(mc, pose, buffers, distanceText, 0xFFFFFFFF, line);
+        }
         pose.popPose();
+    }
+
+    private static void drawCenteredLabel(Minecraft mc, PoseStack pose, MultiBufferSource buffers,
+                                          String text, int color, int line) {
+        float y = line * 9.0F;
+        mc.font.drawInBatch(Component.literal(text), -mc.font.width(text) / 2.0F, y,
+            color, true, pose.last().pose(), buffers, Font.DisplayMode.SEE_THROUGH,
+            0x40000000, 15728880);
     }
 
     private static void addRibbonVertex(VertexConsumer consumer, PoseStack pose, Vec3 point, int color) {
