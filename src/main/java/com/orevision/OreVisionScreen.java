@@ -185,8 +185,13 @@ public class OreVisionScreen extends Screen {
             int maxDesc = Math.max(30, w - 18);
             if (font.width(desc) > maxDesc) desc = font.plainSubstrByWidth(desc, maxDesc - 4) + "…";
             g.drawString(font, Component.literal(desc), x + 10, y + 37, MUTED, false);
-            String hotkey = module.keyMapping() == null ? "Без клавиши"
-                : module.keyMapping().getKey().getDisplayName().getString();
+            String hotkey = switch (module.id()) {
+                case "xray" -> OreVisionHotkeys.displayName("xray");
+                case "player_esp" -> OreVisionHotkeys.displayName("player_esp");
+                case "freecam" -> OreVisionHotkeys.displayName("freecam");
+                case "flyhack" -> OreVisionHotkeys.displayName("flyhack");
+                default -> "Без клавиши";
+            };
             g.drawString(font, Component.literal((enabled ? "Включён" : "Выключен") + "  •  " + hotkey),
                 x + 10, y + 51, enabled ? ACCENT : MUTED, false);
             if (module.id().equals("freecam") || module.id().equals("flyhack")) {
