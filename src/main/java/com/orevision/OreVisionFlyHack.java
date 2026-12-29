@@ -6,13 +6,20 @@ import net.minecraft.world.phys.Vec3;
 
 /** Client-side flight controller. Server rules may reject or correct movement in multiplayer. */
 public final class OreVisionFlyHack {
-    private static boolean active;
+    private static volatile boolean active;
     private static boolean previousNoGravity;
-    private static boolean suppressFallDamageUntilGround;
+    private static volatile boolean suppressFallDamageUntilGround;
 
     private OreVisionFlyHack() {}
 
     public static boolean isActive() { return active; }
+
+    /** Shared with the integrated server's fall event handler in singleplayer. */
+    public static boolean cancelFallDamage() {
+        if (!active && !suppressFallDamageUntilGround) return false;
+        if (!active) suppressFallDamageUntilGround = false;
+        return true;
+    }
 
     public static void tick(Minecraft mc) {
         Player player = mc.player;
