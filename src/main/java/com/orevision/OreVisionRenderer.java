@@ -38,7 +38,8 @@ public final class OreVisionRenderer {
     private static int scanCenterChunkX = Integer.MIN_VALUE, scanCenterChunkZ = Integer.MIN_VALUE;
     private static boolean scanInProgress;
     private static long lastCompletedScanTick = -1200;
-    private static final int SCAN_BUDGET_PER_FRAME = 8192;
+    private static final int SCAN_BUDGET_PER_FRAME = 2048;
+    private static final RenderType[] THROUGH_WALLS_TYPES = new RenderType[6];
     private record LabelTarget(LivingEntity entity, int color) {}
     private OreVisionRenderer() {}
 
@@ -245,6 +246,9 @@ public final class OreVisionRenderer {
     }
 
     private static RenderType createThroughWallsLines(int width) {
+        int cacheIndex = Math.max(1, Math.min(5, width));
+        RenderType cached = THROUGH_WALLS_TYPES[cacheIndex];
+        if (cached != null) return cached;
         RenderType.CompositeState state = RenderType.CompositeState.builder()
             .setShaderState(RenderStateShard.RENDERTYPE_LINES_SHADER)
             .setLineState(new RenderStateShard.LineStateShard(OptionalDouble.of(width)))
@@ -254,7 +258,10 @@ public final class OreVisionRenderer {
             .setWriteMaskState(RenderStateShard.COLOR_WRITE)
             .setOutputState(RenderStateShard.MAIN_TARGET)
             .createCompositeState(false);
-        return RenderType.create("orevision_through_walls", com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR_NORMAL,
+        RenderType created = RenderType.create("orevision_through_walls_" + cacheIndex,
+            com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR_NORMAL,
             com.mojang.blaze3d.vertex.VertexFormat.Mode.LINES, 256, false, false, state);
+        THROUGH_WALLS_TYPES[cacheIndex] = created;
+        return created;
     }
 }
