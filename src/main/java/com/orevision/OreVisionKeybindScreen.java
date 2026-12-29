@@ -109,7 +109,7 @@ public class OreVisionKeybindScreen extends Screen {
         g.fill(x + 18, y + 290, x + 192, y + 318, resetHover ? 0xFF26364A : PANEL_LIGHT);
         g.fill(x + 18, y + 290, x + 20, y + 318, LINE);
         g.drawString(font, Component.literal("Сбросить по умолчанию"), x + 28, y + 300, WHITE, false);
-        g.fill(x + 306, y + 254, x + 402, y + 282, backHover ? 0xFF26364A : PANEL_LIGHT);
+        g.fill(x + 306, y + 290, x + 402, y + 318, backHover ? 0xFF26364A : PANEL_LIGHT);
         g.fill(x + 306, y + 290, x + 308, y + 318, ACCENT);
         g.drawString(font, Component.literal("Назад"), x + 339, y + 300, WHITE, false);
     }
@@ -134,11 +134,11 @@ public class OreVisionKeybindScreen extends Screen {
                 return true;
             }
         }
-        if (inside(mouseX, mouseY, x + 18, y + 254, 174, 28)) {
+        if (inside(mouseX, mouseY, x + 18, y + 290, 174, 28)) {
             restoreDefaults();
             return true;
         }
-        if (inside(mouseX, mouseY, x + 306, y + 254, 96, 28)) {
+        if (inside(mouseX, mouseY, x + 306, y + 290, 96, 28)) {
             onClose();
             return true;
         }
