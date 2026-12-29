@@ -54,44 +54,7 @@ public class OreVisionScreen extends Screen {
      * Only the corner pixels need alpha blending; the center stays a fast solid fill.
      */
     private void rounded(GuiGraphics g, int x, int y, int w, int h, int radius, int color) {
-        if (w <= 0 || h <= 0) return;
-        int r = Math.max(0, Math.min(radius, Math.min(w / 2, h / 2)));
-        if (r == 0) {
-            g.fill(x, y, x + w, y + h, color);
-            return;
-        }
-
-        g.fill(x + r, y, x + w - r, y + h, color);
-        g.fill(x, y + r, x + w, y + h - r, color);
-
-        int baseAlpha = (color >>> 24) & 0xFF;
-        int rgb = color & 0x00FFFFFF;
-        final int samples = 8;
-        for (int cornerY = 0; cornerY < 2; cornerY++) {
-            for (int cornerX = 0; cornerX < 2; cornerX++) {
-                int originX = cornerX == 0 ? x : x + w - r;
-                int originY = cornerY == 0 ? y : y + h - r;
-                double centerX = cornerX == 0 ? r : 0;
-                double centerY = cornerY == 0 ? r : 0;
-                for (int py = 0; py < r; py++) {
-                    for (int px = 0; px < r; px++) {
-                        int covered = 0;
-                        for (int sy = 0; sy < samples; sy++) {
-                            for (int sx = 0; sx < samples; sx++) {
-                                double dx = (px + (sx + 0.5) / samples) - centerX;
-                                double dy = (py + (sy + 0.5) / samples) - centerY;
-                                if (dx * dx + dy * dy <= (double) r * r) covered++;
-                            }
-                        }
-                        if (covered == 0) continue;
-                        int alpha = (baseAlpha * covered + (samples * samples / 2)) / (samples * samples);
-                        int drawX = cornerX == 0 ? originX + px : originX + px;
-                        int drawY = cornerY == 0 ? originY + py : originY + py;
-                        g.fill(drawX, drawY, drawX + 1, drawY + 1, (alpha << 24) | rgb);
-                    }
-                }
-            }
-        }
+        OreVisionGlass.rounded(g, x, y, w, h, radius, color);
     }
 
     private int categoryOf(OreVisionModule module) {
@@ -220,7 +183,7 @@ public class OreVisionScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        renderBlurredBackground(partialTick);
+        // Avoid Minecraft post-process blur on the full-screen menu; it is expensive and unnecessary for glass UI.
         g.fill(0, 0, width, height, 0x88060812);
 
         // Header glass bar
