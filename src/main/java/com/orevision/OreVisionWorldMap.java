@@ -273,6 +273,11 @@ public final class OreVisionWorldMap {
                 }
                 g.disableScissor();
 
+                // Flush chunk texture batches before drawing text and HUD markers.
+                // This prevents texture/render-state batching from leaking into
+                // the font pass on graphics backends with deferred GUI buffers.
+                g.flush();
+
                 int markerX = (int)centerX;
                 int markerY = (int)centerY;
                 g.fill(markerX - 5, markerY - 5, markerX + 6, markerY + 6, 0xFFFFFFFF);
