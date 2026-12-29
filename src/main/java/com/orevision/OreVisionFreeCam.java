@@ -26,14 +26,10 @@ public final class OreVisionFreeCam {
         if (!requested && active) stop(mc);
         if (!active || camera == null) return;
 
-        camera.setYRot(mc.player.getYRot());
-        camera.setXRot(mc.player.getXRot());
-        camera.yRotO = camera.getYRot();
-        camera.xRotO = camera.getXRot();
-
-        float yaw = mc.player.getYRot() * ((float)Math.PI / 180.0F);
+        // Use the detached camera's own look direction; do not fight mouse input.
+        float yaw = camera.getYRot() * ((float)Math.PI / 180.0F);
         Vec3 forward = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
-        Vec3 right = new Vec3(Math.cos(yaw), 0, Math.sin(yaw));
+        Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw));
         Vec3 movement = Vec3.ZERO;
         if (mc.options.keyUp.isDown()) movement = movement.add(forward);
         if (mc.options.keyDown.isDown()) movement = movement.subtract(forward);
@@ -45,6 +41,12 @@ public final class OreVisionFreeCam {
             movement = movement.normalize().scale(OreVisionConfig.freecamSpeed);
             camera.setPos(camera.getX() + movement.x, camera.getY() + movement.y, camera.getZ() + movement.z);
         }
+        // Prevent render interpolation from making the detached camera wobble.
+        camera.xo = camera.getX();
+        camera.yo = camera.getY();
+        camera.zo = camera.getZ();
+        camera.yRotO = camera.getYRot();
+        camera.xRotO = camera.getXRot();
     }
 
     private static void start(Minecraft mc) {
@@ -56,6 +58,13 @@ public final class OreVisionFreeCam {
             return;
         }
         detached.setPos(mc.player.getX(), mc.player.getY() + mc.player.getEyeHeight(), mc.player.getZ());
+        detached.setYRot(mc.player.getYRot());
+        detached.setXRot(mc.player.getXRot());
+        detached.xo = detached.getX();
+        detached.yo = detached.getY();
+        detached.zo = detached.getZ();
+        detached.yRotO = detached.getYRot();
+        detached.xRotO = detached.getXRot();
         detached.setInvisible(true);
         detached.setNoGravity(true);
         detached.setSilent(true);
