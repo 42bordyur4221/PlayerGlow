@@ -185,11 +185,17 @@ public class OreVisionScreen extends Screen {
             enabled ? 0xFFE9E4FF : 0xFFB0B0C0);
 
         if (h > 34) {
-            g.fill(x + 9, y + 29, x + w - 9, y + 30, LINE);
+            // Fade expanded content in and out in sync with the card's height animation.
+            float reveal = smoothStep((h - 34.0f) / Math.max(1.0f, targetModuleHeight(module) - 34.0f));
+            int dividerColor = withAlpha(LINE, reveal);
+            int descColor = withAlpha(MUTED, reveal);
+            int statusColor = withAlpha(enabled ? ACCENT : MUTED, reveal);
+            int actionColor = withAlpha(ACCENT, reveal);
+            g.fill(x + 9, y + 29, x + w - 9, y + 30, dividerColor);
             String desc = module.description();
             int maxDesc = Math.max(30, w - 18);
             if (font.width(desc) > maxDesc) desc = font.plainSubstrByWidth(desc, maxDesc - 4) + "…";
-            g.drawString(font, Component.literal(desc), x + 10, y + 37, MUTED, false);
+            g.drawString(font, Component.literal(desc), x + 10, y + 37, descColor, false);
             String hotkey = switch (module.id()) {
                 case "xray" -> OreVisionHotkeys.displayName("xray");
                 case "player_esp" -> OreVisionHotkeys.displayName("player_esp");
@@ -198,24 +204,24 @@ public class OreVisionScreen extends Screen {
                 default -> "Без клавиши";
             };
             g.drawString(font, Component.literal((enabled ? "Включён" : "Выключен") + "  •  " + hotkey),
-                x + 10, y + 51, enabled ? ACCENT : MUTED, false);
+                x + 10, y + 51, statusColor, false);
             if (module.id().equals("freecam") || module.id().equals("flyhack")) {
                 double moduleSpeed = module.id().equals("freecam") ? OreVisionConfig.freecamSpeed : OreVisionConfig.flyHackSpeed;
                 String speed = String.format(Locale.ROOT, "Скорость: %.2f  •  Ctrl: ×3", moduleSpeed);
-                g.drawString(font, Component.literal(speed), x + 10, y + 68, ACCENT, false);
+                g.drawString(font, Component.literal(speed), x + 10, y + 68, actionColor, false);
                 int sliderX = x + 10, sliderY = y + 88, sliderW = w - 20;
                 double minSpeed = module.id().equals("freecam") ? 0.25 : 0.2;
                 double progress = (moduleSpeed - minSpeed) / (3.0 - minSpeed);
-                rounded(g, sliderX, sliderY, sliderW, 6, 3, 0xFF484956);
-                rounded(g, sliderX, sliderY, Math.max(6, (int)(sliderW * progress)), 6, 3, ACCENT_DARK);
+                rounded(g, sliderX, sliderY, sliderW, 6, 3, withAlpha(0xFF484956, reveal));
+                rounded(g, sliderX, sliderY, Math.max(6, (int)(sliderW * progress)), 6, 3, withAlpha(ACCENT_DARK, reveal));
                 int knobX = sliderX + (int)((sliderW - 8) * progress);
-                rounded(g, knobX, sliderY - 3, 8, 12, 4, 0xFFE9E4FF);
+                rounded(g, knobX, sliderY - 3, 8, 12, 4, withAlpha(0xFFE9E4FF, reveal));
             } else if (hasSettings(module)) {
                 String action = "НАСТРОИТЬ  →";
-                g.drawString(font, Component.literal(action), x + 10, y + 68, ACCENT, false);
+                g.drawString(font, Component.literal(action), x + 10, y + 68, actionColor, false);
             } else {
                 g.drawString(font, Component.literal("Нажми переключатель, чтобы включить"),
-                    x + 10, y + 68, MUTED, false);
+                    x + 10, y + 68, descColor, false);
             }
         }
         g.pose().popPose();
@@ -249,6 +255,17 @@ public class OreVisionScreen extends Screen {
 
     private void playClick(String key) {
         if (OreVisionConfig.menuAnimationsEnabled) clickAnimations.put(key, System.nanoTime());
+    }
+
+    private static int withAlpha(int color, float opacity) {
+        int alpha = (color >>> 24) & 255;
+        int nextAlpha = Math.max(0, Math.min(255, Math.round(alpha * Math.max(0.0f, Math.min(1.0f, opacity)))));
+        return (color & 0x00FFFFFF) | (nextAlpha << 24);
+    }
+
+    private static float smoothStep(float value) {
+        float t = Math.max(0.0f, Math.min(1.0f, value));
+        return t * t * (3.0f - 2.0f * t);
     }
 
     private static int mixColor(int from, int to, float amount) {
