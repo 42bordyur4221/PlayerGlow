@@ -7,7 +7,8 @@ import net.minecraft.world.phys.Vec3;
 /** Client-side flight controller. Server rules may reject or correct movement in multiplayer. */
 public final class OreVisionFlyHack {
     private static boolean active;
-    private static boolean previousNoGravity;\n    private static boolean suppressFallDamageUntilGround;
+    private static boolean previousNoGravity;
+    private static boolean suppressFallDamageUntilGround;
 
     private OreVisionFlyHack() {}
 
@@ -17,10 +18,16 @@ public final class OreVisionFlyHack {
         Player player = mc.player;
         if (player == null || mc.level == null) {
             restore(mc);
+            suppressFallDamageUntilGround = false;
             return;
         }
 
-        if (suppressFallDamageUntilGround) {\n            player.fallDistance = 0;\n            if (player.onGround()) suppressFallDamageUntilGround = false;\n        }\n\n        boolean requested = OreVisionConfig.flyHackEnabled;
+        if (suppressFallDamageUntilGround) {
+            player.fallDistance = 0;
+            if (player.onGround()) suppressFallDamageUntilGround = false;
+        }
+
+        boolean requested = OreVisionConfig.flyHackEnabled;
         if (requested && !active) {
             previousNoGravity = player.isNoGravity();
             player.setNoGravity(true);
@@ -54,6 +61,8 @@ public final class OreVisionFlyHack {
             mc.player.setNoGravity(previousNoGravity);
             mc.player.setDeltaMovement(mc.player.getDeltaMovement().multiply(1.0, 0.0, 1.0));
             mc.player.fallDistance = 0;
+            // Keep fall distance cleared until the player has safely touched the ground.
+            suppressFallDamageUntilGround = true;
         }
         active = false;
     }
