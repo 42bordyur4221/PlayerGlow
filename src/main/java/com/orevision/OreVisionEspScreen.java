@@ -36,7 +36,6 @@ public class OreVisionEspScreen extends Screen {
                          int mx, int my, boolean active, int accent) {
         boolean hover = inside(mx, my, x, y, w, h);
         OreVisionGlass.card(g, x, y, w, h, active ? 0xFF203C50 : (hover ? 0xFF26364A : PANEL_LIGHT), active || hover);
-        g.fill(x, y, x + 3, y + h, accent);
         g.drawString(font, Component.literal(label), x + 10, y + (h - 8) / 2, WHITE, false);
     }
     private void toggle(GuiGraphics g, int x, int y, int w, String label, boolean enabled, int mx, int my) {
@@ -65,24 +64,22 @@ public class OreVisionEspScreen extends Screen {
     private void colorControl(GuiGraphics g, int x, int y, int w, String label, int color, int mx, int my) {
         boolean hover = inside(mx, my, x, y, w, 22);
         OreVisionGlass.card(g, x, y, w, 22, hover ? 0xFF26364A : PANEL_LIGHT, hover);
-        g.fill(x, y, x + 3, y + 22, ACCENT);
         g.drawString(font, Component.literal(label), x + 10, y + 7, WHITE, false);
-        g.fill(x + w - 30, y + 3, x + w - 8, y + 19, LINE);
-        g.fill(x + w - 27, y + 6, x + w - 11, y + 16, 0xFF000000 | (color & 0xFFFFFF));
+        OreVisionGlass.rounded(g, x + w - 25, y + 1, 20, 20, 10, LINE);
+        OreVisionGlass.rounded(g, x + w - 23, y + 3, 16, 16, 8, 0xFF000000 | (color & 0xFFFFFF));
     }
 
     private void mobCategory(GuiGraphics g, int x, int y, int w, String label,
                               boolean enabled, int color, int mx, int my) {
         boolean hover = inside(mx, my, x, y, w, 34);
         OreVisionGlass.card(g, x, y, w, 34, hover ? 0xFF26364A : PANEL_LIGHT, hover);
-        g.fill(x, y, x + 3, y + 34, enabled ? ACCENT : LINE);
         g.drawString(font, Component.literal(label), x + 10, y + 13, WHITE, false);
         int sx = x + w - 78;
         g.fill(sx, y + 9, sx + 32, y + 25, enabled ? 0xFF176B83 : 0xFF394657);
         g.fill(enabled ? sx + 20 : sx + 2, y + 11, enabled ? sx + 30 : sx + 12, y + 23,
             enabled ? 0xFF7CE8FF : 0xFF9AA9B9);
-        g.fill(x + w - 32, y + 7, x + w - 10, y + 27, LINE);
-        g.fill(x + w - 29, y + 10, x + w - 13, y + 24, 0xFF000000 | (color & 0xFFFFFF));
+        OreVisionGlass.rounded(g, x + w - 31, y + 6, 22, 22, 11, LINE);
+        OreVisionGlass.rounded(g, x + w - 28, y + 9, 16, 16, 8, 0xFF000000 | (color & 0xFFFFFF));
     }
 
     @Override
