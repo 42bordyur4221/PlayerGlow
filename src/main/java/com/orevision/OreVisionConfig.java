@@ -38,6 +38,9 @@ public final class OreVisionConfig {
     public static int playerEspColor = 0xFF4040;
     public static boolean spectatorsEspEnabled = true;
     public static int spectatorEspColor = 0xB060FF;
+    public static boolean espShowGameMode = true;
+    public static int survivalEspColor = 0x35D9FF;
+    public static int creativeEspColor = 0xFFD83D;
     public static int mobEspColor = 0xB060FF;
     public static boolean passiveMobsEspEnabled = true;
     public static boolean neutralMobsEspEnabled = true;
@@ -100,6 +103,9 @@ public final class OreVisionConfig {
             playerEspColor = parseColor(p.getProperty("esp.player_color", "FF4040"), 0xFF4040);
             spectatorsEspEnabled = Boolean.parseBoolean(p.getProperty("esp.spectators.enabled", "true"));
             spectatorEspColor = parseColor(p.getProperty("esp.spectators.color", "B060FF"), 0xB060FF);
+            espShowGameMode = Boolean.parseBoolean(p.getProperty("esp.show_gamemode", "true"));
+            survivalEspColor = parseColor(p.getProperty("esp.survival.color", "35D9FF"), 0x35D9FF);
+            creativeEspColor = parseColor(p.getProperty("esp.creative.color", "FFD83D"), 0xFFD83D);
             mobEspColor = parseColor(p.getProperty("esp.mob_color", "B060FF"), 0xB060FF);
             passiveMobsEspEnabled = Boolean.parseBoolean(p.getProperty("esp.passive.enabled", "true"));
             neutralMobsEspEnabled = Boolean.parseBoolean(p.getProperty("esp.neutral.enabled", "true"));
@@ -165,6 +171,9 @@ public final class OreVisionConfig {
         p.setProperty("esp.player_color", String.format("%06X", playerEspColor & 0xFFFFFF));
         p.setProperty("esp.spectators.enabled", Boolean.toString(spectatorsEspEnabled));
         p.setProperty("esp.spectators.color", String.format("%06X", spectatorEspColor & 0xFFFFFF));
+        p.setProperty("esp.show_gamemode", Boolean.toString(espShowGameMode));
+        p.setProperty("esp.survival.color", String.format("%06X", survivalEspColor & 0xFFFFFF));
+        p.setProperty("esp.creative.color", String.format("%06X", creativeEspColor & 0xFFFFFF));
         p.setProperty("esp.mob_color", String.format("%06X", passiveMobsEspColor & 0xFFFFFF));
         p.setProperty("esp.passive.enabled", Boolean.toString(passiveMobsEspEnabled));
         p.setProperty("esp.neutral.enabled", Boolean.toString(neutralMobsEspEnabled));
