@@ -31,7 +31,7 @@ public class OreVisionScreen extends Screen {
     };
 
     private final int[] scroll = new int[5];
-    private final boolean[] expanded = new boolean[8];
+    private final boolean[] expanded = new boolean[9];
     private String search = "";
     private boolean searchFocused;
 
@@ -138,6 +138,7 @@ public class OreVisionScreen extends Screen {
             case "armor_hud" -> 5;
             case "potion_hud" -> 6;
             case "freecam" -> 7;
+            case "flyhack" -> 8;
             default -> 6;
         };
         return expanded[index] ? 86 : 34;
@@ -185,8 +186,9 @@ public class OreVisionScreen extends Screen {
             g.drawString(font, Component.literal(desc), x + 10, y + 37, MUTED, false);
             g.drawString(font, Component.literal(enabled ? "Включён" : "Выключен"),
                 x + 10, y + 51, enabled ? ACCENT : MUTED, false);
-            if (module.id().equals("freecam")) {
-                String speed = String.format(Locale.ROOT, "Скорость: %.2f  •  нажми для изменения", OreVisionConfig.freecamSpeed);
+            if (module.id().equals("freecam") || module.id().equals("flyhack")) {
+                double moduleSpeed = module.id().equals("freecam") ? OreVisionConfig.freecamSpeed : OreVisionConfig.flyHackSpeed;
+                String speed = String.format(Locale.ROOT, "Скорость: %.2f  •  нажми для изменения", moduleSpeed);
                 g.drawString(font, Component.literal(speed), x + 10, y + 68, ACCENT, false);
             } else if (hasSettings(module)) {
                 String action = "НАСТРОИТЬ  →";
@@ -200,7 +202,7 @@ public class OreVisionScreen extends Screen {
 
     private boolean hasSettings(OreVisionModule module) {
         return module.id().equals("xray") || module.id().equals("player_esp")
-            || module.id().equals("mob_esp") || module.id().endsWith("_hud") || module.id().equals("freecam");
+            || module.id().equals("mob_esp") || module.id().endsWith("_hud") || module.id().equals("freecam") || module.id().equals("flyhack");
     }
 
     @Override
@@ -334,9 +336,14 @@ public class OreVisionScreen extends Screen {
             for (OreVisionModule module : modulesFor(c)) {
                 int h = moduleHeight(module);
                 if (inside(mouseX, mouseY, x + 7, cy, w - 14, h)) {
-                    if (module.id().equals("freecam") && h > 34 && mouseY >= cy + 62) {
-                        OreVisionConfig.freecamSpeed = OreVisionConfig.clampFreecamSpeed(
-                            OreVisionConfig.freecamSpeed >= 3.0 ? 0.25 : OreVisionConfig.freecamSpeed + 0.25);
+                    if ((module.id().equals("freecam") || module.id().equals("flyhack")) && h > 34 && mouseY >= cy + 62) {
+                        if (module.id().equals("freecam")) {
+                            OreVisionConfig.freecamSpeed = OreVisionConfig.clampFreecamSpeed(
+                                OreVisionConfig.freecamSpeed >= 3.0 ? 0.25 : OreVisionConfig.freecamSpeed + 0.25);
+                        } else {
+                            OreVisionConfig.flyHackSpeed = OreVisionConfig.clampFlyHackSpeed(
+                                OreVisionConfig.flyHackSpeed >= 3.0 ? 0.2 : OreVisionConfig.flyHackSpeed + 0.2);
+                        }
                         OreVisionConfig.save();
                     } else if (h > 34 && mouseY >= cy + 62 && hasSettings(module)) {
                         openSettings(module);
