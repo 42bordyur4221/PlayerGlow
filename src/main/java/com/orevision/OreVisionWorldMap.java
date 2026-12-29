@@ -168,19 +168,19 @@ public final class OreVisionWorldMap {
             if (mc.player != null) {
                 int playerX = mc.player.getBlockX();
                 int playerZ = mc.player.getBlockZ();
-                // The player is the fixed zoom anchor. Mouse position is deliberately
-                // not used, so scrolling always zooms in/out around the player marker.
+                // The map transform is expressed relative to the player, while offsets
+                // control the viewport center. Zooming adjusts those offsets so the
+                // world coordinate under the mouse remains under the cursor.
                 double centerX = width / 2.0 + offsetX;
                 double centerY = (42.0 + height - 36.0) / 2.0 + offsetZ;
 
-                // Keep individual block pixels at normal/close zoom. Only aggregate
-                // when zoomed far out, where one screen pixel covers several blocks.
-                // A higher budget avoids the coarse, smeared-looking terrain that
-                // appeared when sampling was capped at 100k points.
+                // Keep one sample per world block at normal zoom levels. The larger
+                // budget prevents the map from looking smeared on 1080p displays.
+                // Only downsample on very large viewports or when zoomed far out.
                 double visibleBlocksX = width / zoom;
                 double visibleBlocksZ = (height - 78.0) / zoom;
                 int sampleStep = Math.max(1, (int)Math.ceil(
-                    Math.sqrt((visibleBlocksX * visibleBlocksZ) / 600000.0)));
+                    Math.sqrt((visibleBlocksX * visibleBlocksZ) / 2000000.0)));
                 int minX = playerX + (int)Math.floor((-centerX) / zoom) - sampleStep;
                 int maxX = playerX + (int)Math.ceil((width - centerX) / zoom) + sampleStep;
                 int minZ = playerZ + (int)Math.floor((42 - centerY) / zoom) - sampleStep;
@@ -244,7 +244,28 @@ public final class OreVisionWorldMap {
 
         @Override
         public boolean mouseScrolled(double x, double y, double sx, double sy) {
-            zoom = Math.max(1.0, Math.min(12.0, zoom * (sy > 0 ? 1.2 : 1.0 / 1.2)));
+            double oldZoom = zoom;
+            double nextZoom = Math.max(1.0, Math.min(12.0,
+                oldZoom * (sy > 0 ? 1.2 : 1.0 / 1.2)));
+            if (nextZoom == oldZoom) return true;
+
+            // Ignore the header/footer and clamp the anchor to the actual map area.
+            double anchorX = Math.max(0.0, Math.min(width, x));
+            double mapTop = 42.0;
+            double mapBottom = height - 36.0;
+            double anchorY = Math.max(mapTop, Math.min(mapBottom, y));
+
+            double centerX = width / 2.0 + offsetX;
+            double centerY = (mapTop + mapBottom) / 2.0 + offsetZ;
+            double worldDeltaX = (anchorX - centerX) / oldZoom;
+            double worldDeltaZ = (anchorY - centerY) / oldZoom;
+
+            // Keep the exact world point beneath the cursor stationary on screen.
+            double nextCenterX = anchorX - worldDeltaX * nextZoom;
+            double nextCenterY = anchorY - worldDeltaZ * nextZoom;
+            offsetX = nextCenterX - width / 2.0;
+            offsetZ = nextCenterY - (mapTop + mapBottom) / 2.0;
+            zoom = nextZoom;
             return true;
         }
 
