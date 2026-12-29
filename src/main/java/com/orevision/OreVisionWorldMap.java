@@ -1,6 +1,9 @@
 package com.orevision;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
@@ -153,6 +156,62 @@ public final class OreVisionWorldMap {
         private double offsetX, offsetZ;
         private boolean dragging;
         private double lastMouseX, lastMouseY;
+        private DynamicTexture terrainTexture;
+        private ResourceLocation terrainTextureLocation;
+        private int textureWidth, textureHeight;
+        private int cachedPlayerX = Integer.MIN_VALUE, cachedPlayerZ = Integer.MIN_VALUE;
+        private double cachedZoom = Double.NaN, cachedOffsetX = Double.NaN, cachedOffsetZ = Double.NaN;
+
+        private void invalidateTerrainTexture() {
+            cachedPlayerX = Integer.MIN_VALUE;
+        }
+
+        private void rebuildTerrainTexture(int playerX, int playerZ, int mapWidth, int mapHeight,
+                                           double centerX, double centerY) {
+            if (mapWidth <= 0 || mapHeight <= 0) return;
+            if (terrainTexture != null && (textureWidth != mapWidth || textureHeight != mapHeight)) {
+                Minecraft.getInstance().getTextureManager().release(terrainTextureLocation);
+                terrainTexture = null;
+                terrainTextureLocation = null;
+            }
+            if (terrainTexture == null) {
+                textureWidth = mapWidth;
+                textureHeight = mapHeight;
+                NativeImage image = new NativeImage(NativeImage.Format.RGBA, textureWidth, textureHeight, false);
+                terrainTexture = new DynamicTexture(image);
+                terrainTexture.setFilter(false, false);
+                terrainTextureLocation = Minecraft.getInstance().getTextureManager()
+                    .register("orevision_world_map", terrainTexture);
+            }
+
+            NativeImage image = terrainTexture.getPixels();
+            for (int py = 0; py < mapHeight; py++) {
+                int worldZ = playerZ + (int)Math.floor((py + 42.0 - centerY) / zoom);
+                for (int px = 0; px < mapWidth; px++) {
+                    int worldX = playerX + (int)Math.floor((px - centerX) / zoom);
+                    int argb = colorAt(worldX, worldZ);
+                    // NativeImage RGBA storage uses ABGR-packed integers.
+                    int abgr = (argb & 0xFF00FF00)
+                        | ((argb & 0x00FF0000) >>> 16)
+                        | ((argb & 0x000000FF) << 16);
+                    image.setPixelRGBA(px, py, abgr);
+                }
+            }
+            terrainTexture.upload();
+            cachedPlayerX = playerX;
+            cachedPlayerZ = playerZ;
+            cachedZoom = zoom;
+            cachedOffsetX = offsetX;
+            cachedOffsetZ = offsetZ;
+        }
+
+        private boolean terrainTextureNeedsUpdate(int playerX, int playerZ, int mapWidth, int mapHeight) {
+            return terrainTexture == null || textureWidth != mapWidth || textureHeight != mapHeight
+                || cachedPlayerX != playerX || cachedPlayerZ != playerZ
+                || Double.compare(cachedZoom, zoom) != 0
+                || Double.compare(cachedOffsetX, offsetX) != 0
+                || Double.compare(cachedOffsetZ, offsetZ) != 0;
+        }
 
         protected OreVisionMapScreen() { super(Component.literal("OreVision World Map")); }
 
@@ -174,40 +233,14 @@ public final class OreVisionWorldMap {
                 double centerX = width / 2.0 + offsetX;
                 double centerY = (42.0 + height - 36.0) / 2.0 + offsetZ;
 
-                // Keep one sample per world block at normal zoom levels. The larger
-                // budget prevents the map from looking smeared on 1080p displays.
-                // Only downsample on very large viewports or when zoomed far out.
-                double visibleBlocksX = width / zoom;
-                double visibleBlocksZ = (height - 78.0) / zoom;
-                int sampleStep = Math.max(1, (int)Math.ceil(
-                    Math.sqrt((visibleBlocksX * visibleBlocksZ) / 2000000.0)));
-                int minX = playerX + (int)Math.floor((-centerX) / zoom) - sampleStep;
-                int maxX = playerX + (int)Math.ceil((width - centerX) / zoom) + sampleStep;
-                int minZ = playerZ + (int)Math.floor((42 - centerY) / zoom) - sampleStep;
-                int maxZ = playerZ + (int)Math.ceil((height - 38 - centerY) / zoom) + sampleStep;
-
-                // Align sampling to world coordinates so the map does not shimmer
-                // while panning. Merge adjacent equal colours into one draw call.
-                minX = Math.floorDiv(minX, sampleStep) * sampleStep;
-                minZ = Math.floorDiv(minZ, sampleStep) * sampleStep;
-                int tileSize = Math.max(1, (int)Math.ceil(sampleStep * zoom));
-                g.enableScissor(0, 42, width, height - 36);
-                for (int bz = minZ; bz <= maxZ; bz += sampleStep) {
-                    int py = (int)Math.floor(centerY + (bz - playerZ) * zoom);
-                    int runStart = minX;
-                    int runColor = colorAt(minX, bz);
-                    for (int bx = minX + sampleStep; bx <= maxX + sampleStep; bx += sampleStep) {
-                        int color = bx <= maxX ? colorAt(bx, bz) : ~runColor;
-                        if (color != runColor) {
-                            int px = (int)Math.floor(centerX + (runStart - playerX) * zoom);
-                            int right = (int)Math.floor(centerX + (bx - playerX) * zoom);
-                            g.fill(px, py, Math.max(px + 1, right), py + tileSize, runColor);
-                            runStart = bx;
-                            runColor = color;
-                        }
-                    }
+                int mapHeight = Math.max(1, height - 78);
+                if (terrainTextureNeedsUpdate(playerX, playerZ, width, mapHeight)) {
+                    rebuildTerrainTexture(playerX, playerZ, width, mapHeight, centerX, centerY);
                 }
-                g.disableScissor();
+                if (terrainTextureLocation != null) {
+                    g.blit(terrainTextureLocation, 0, 42, width, mapHeight,
+                        0.0F, 0.0F, width, mapHeight, width, mapHeight);
+                }
 
                 int markerX = (int)centerX;
                 int markerY = (int)centerY;
@@ -237,6 +270,7 @@ public final class OreVisionWorldMap {
             if (dragging) {
                 offsetX += x - lastMouseX;
                 offsetZ += y - lastMouseY;
+                invalidateTerrainTexture();
             }
             lastMouseX = x;
             lastMouseY = y;
@@ -266,6 +300,7 @@ public final class OreVisionWorldMap {
             offsetX = nextCenterX - width / 2.0;
             offsetZ = nextCenterY - (mapTop + mapBottom) / 2.0;
             zoom = nextZoom;
+            invalidateTerrainTexture();
             return true;
         }
 
@@ -278,6 +313,11 @@ public final class OreVisionWorldMap {
         @Override
         public void onClose() {
             OreVisionWorldMap.save();
+            if (terrainTextureLocation != null && minecraft != null) {
+                minecraft.getTextureManager().release(terrainTextureLocation);
+                terrainTextureLocation = null;
+                terrainTexture = null;
+            }
             if (minecraft != null) minecraft.setScreen(null);
         }
 
