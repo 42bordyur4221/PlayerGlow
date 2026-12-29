@@ -12,6 +12,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import org.lwjgl.glfw.GLFW;
+import org.lwjgl.opengl.GL11;
 
 import java.io.Reader;
 import java.io.Writer;
@@ -206,11 +207,20 @@ public final class OreVisionWorldMap {
                 }
                 texture = new DynamicTexture(image);
                 texture.setFilter(false, false);
+                // Force nearest-neighbour sampling on the actual OpenGL texture.
+                // Some GUI render paths can restore linear filtering after setFilter().
+                texture.bind();
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
                 location = mc.getTextureManager().register(
                     "orevision/map_chunk_" + Long.toUnsignedString(packed, 16), texture);
                 chunkTextures.put(packed, texture);
                 chunkTextureLocations.put(packed, location);
             }
+            // Re-assert nearest filtering immediately before sampling this tile.
+            texture.bind();
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
             g.blit(location, screenX, screenY, drawSize, drawSize,
                 0.0F, 0.0F, 16, 16, 16, 16);
         }
