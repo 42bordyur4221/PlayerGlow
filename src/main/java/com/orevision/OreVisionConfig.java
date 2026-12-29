@@ -35,6 +35,7 @@ public final class OreVisionConfig {
     public static int espRange = 48;
     public static boolean espShowNames = true;
     public static boolean espShowDistance = true;
+    public static boolean espShowMobDistance = true;
     public static int playerEspColor = 0xFF4040;
     public static boolean spectatorsEspEnabled = true;
     public static int spectatorEspColor = 0xB060FF;
@@ -105,6 +106,7 @@ public final class OreVisionConfig {
             espRange = clampEspRange(Integer.parseInt(p.getProperty("esp.range", "48")));
             espShowNames = Boolean.parseBoolean(p.getProperty("esp.show_names", "true"));
             espShowDistance = Boolean.parseBoolean(p.getProperty("esp.show_distance", "true"));
+            espShowMobDistance = Boolean.parseBoolean(p.getProperty("esp.mob_show_distance", "true"));
             playerEspColor = parseColor(p.getProperty("esp.player_color", "FF4040"), 0xFF4040);
             spectatorsEspEnabled = Boolean.parseBoolean(p.getProperty("esp.spectators.enabled", "true"));
             spectatorEspColor = parseColor(p.getProperty("esp.spectators.color", "B060FF"), 0xB060FF);
@@ -178,6 +180,7 @@ public final class OreVisionConfig {
         p.setProperty("esp.range", Integer.toString(espRange));
         p.setProperty("esp.show_names", Boolean.toString(espShowNames));
         p.setProperty("esp.show_distance", Boolean.toString(espShowDistance));
+        p.setProperty("esp.mob_show_distance", Boolean.toString(espShowMobDistance));
         p.setProperty("esp.player_color", String.format("%06X", playerEspColor & 0xFFFFFF));
         p.setProperty("esp.spectators.enabled", Boolean.toString(spectatorsEspEnabled));
         p.setProperty("esp.spectators.color", String.format("%06X", spectatorEspColor & 0xFFFFFF));
