@@ -32,7 +32,6 @@ public final class OreVisionHudRenderer {
         if (OreVisionConfig.coordinatesHudEnabled) drawCoordinates(g, mc);
         if (OreVisionConfig.armorHudEnabled) drawArmor(g, mc, height);
         if (OreVisionConfig.potionHudEnabled) drawPotions(g, mc, width);
-        if (OreVisionConfig.miniMapEnabled) drawMiniMap(g, mc, width);
         if (OreVisionConfig.tracersEnabled) drawTracers(g, mc, width, height);
     }
 
@@ -99,54 +98,6 @@ public final class OreVisionHudRenderer {
         g.pose().popPose();
     }
 
-
-    /** Terrain minimap backed by the same persistent block atlas as the world map. */
-    private static void drawMiniMap(GuiGraphics g, Minecraft mc, int screenWidth) {
-        final int size = 132;
-        final int mapSize = 112;
-        final int range = mapSize / 2;
-        final int x = screenWidth - size - 10;
-        final int y = 10;
-        final int mapX = x + 10;
-        final int mapY = y + 18;
-        final int centerX = mapX + range;
-        final int centerY = mapY + range;
-        int playerX = mc.player.getBlockX();
-        int playerZ = mc.player.getBlockZ();
-
-        g.fill(x, y, x + size, y + size, 0xE910141C);
-        g.fill(x, y, x + size, y + 2, 0xFF9B8CFF);
-        g.drawString(mc.font, Component.literal("OREVISION"), x + 7, y + 5, TEXT, false);
-
-        // Draw one 2x2 screen tile per 2x2 terrain blocks. This keeps the
-        // same map footprint while reducing draw calls by 4x.
-        for (int dz = -range; dz < range; dz += 2) {
-            for (int dx = -range; dx < range; dx += 2) {
-                int color = OreVisionWorldMap.colorAt(playerX + dx, playerZ + dz);
-                g.fill(centerX + dx, centerY + dz, centerX + dx + 2, centerY + dz + 2, color);
-            }
-        }
-
-        // Nearby entities are drawn over the terrain, not instead of it.
-        var area = mc.player.getBoundingBox().inflate(range);
-        for (var entity : mc.level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, area,
-                e -> e.isAlive() && e != mc.player && mc.player.distanceTo(e) <= range)) {
-            int dotX = centerX + (int)Math.round(entity.getX() - mc.player.getX());
-            int dotY = centerY + (int)Math.round(entity.getZ() - mc.player.getZ());
-            if (dotX < mapX || dotX >= mapX + mapSize || dotY < mapY || dotY >= mapY + mapSize) continue;
-            int color = entity instanceof net.minecraft.world.entity.player.Player
-                    || entity instanceof net.minecraft.world.entity.monster.Enemy ? 0xFFFF5555
-                    : entity instanceof net.minecraft.world.entity.NeutralMob ? 0xFFFFD34E : 0xFF55E58A;
-            g.fill(dotX - 2, dotY - 2, dotX + 3, dotY + 3, 0xFF151820);
-            g.fill(dotX - 1, dotY - 1, dotX + 2, dotY + 2, color);
-        }
-
-        // Player marker with a small direction needle.
-        g.fill(centerX - 4, centerY - 4, centerX + 5, centerY + 5, 0xFF171923);
-        g.fill(centerX - 2, centerY - 2, centerX + 3, centerY + 3, 0xFFFFFFFF);
-        g.fill(centerX - 1, centerY - 1, centerX + 2, centerY + 2, 0xFF9B8CFF);
-        g.drawString(mc.font, "X " + playerX + "  Z " + playerZ, x + 7, y + size - 11, MUTED, false);
-    }
 
     private static void drawCoordinates(GuiGraphics g, Minecraft mc) {
         var player = mc.player;
