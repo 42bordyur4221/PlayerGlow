@@ -6,30 +6,57 @@ import net.minecraft.client.gui.GuiGraphics;
 public final class OreVisionGlass {
     private OreVisionGlass() {}
 
+    /**
+     * Rounded rectangle with efficient 16-step edge coverage.
+     * Uses scanlines instead of issuing a fill for every corner pixel.
+     */
     public static void rounded(GuiGraphics g, int x, int y, int w, int h, int radius, int color) {
         if (w <= 0 || h <= 0) return;
         int r = Math.max(0, Math.min(radius, Math.min(w / 2, h / 2)));
         if (r == 0) { g.fill(x, y, x + w, y + h, color); return; }
-        g.fill(x + r, y, x + w - r, y + h, color);
-        g.fill(x, y + r, x + w, y + h - r, color);
-        int alpha = color >>> 24;
+
+        int alpha = (color >>> 24) & 255;
         int rgb = color & 0x00FFFFFF;
-        final int samples = 8;
-        for (int cy = 0; cy < 2; cy++) for (int cx = 0; cx < 2; cx++) {
-            int ox = cx == 0 ? x : x + w - r;
-            int oy = cy == 0 ? y : y + h - r;
-            double centerX = cx == 0 ? r : 0;
-            double centerY = cy == 0 ? r : 0;
-            for (int py = 0; py < r; py++) for (int px = 0; px < r; px++) {
-                int covered = 0;
-                for (int sy = 0; sy < samples; sy++) for (int sx = 0; sx < samples; sx++) {
-                    double dx = px + (sx + 0.5) / samples - centerX;
-                    double dy = py + (sy + 0.5) / samples - centerY;
-                    if (dx * dx + dy * dy <= (double) r * r) covered++;
-                }
-                if (covered == 0) continue;
-                int a = (alpha * covered + samples * samples / 2) / (samples * samples);
-                g.fill(ox + px, oy + py, ox + px + 1, oy + py + 1, (a << 24) | rgb);
+        if (alpha == 255) {
+            g.fill(x + r, y, x + w - r, y + h, color);
+            g.fill(x, y + r, x + w, y + h - r, color);
+        } else {
+            g.fill(x + r, y, x + w - r, y + h, color);
+            g.fill(x, y + r, x + w, y + h - r, color);
+        }
+
+        final int quality = 16;
+        for (int row = 0; row < r; row++) {
+            int covered = 0;
+            double insetSum = 0.0;
+            for (int sample = 0; sample < quality; sample++) {
+                double py = row + (sample + 0.5) / quality;
+                double dy = r - py;
+                double dx = r - Math.sqrt(Math.max(0.0, (double) r * r - dy * dy));
+                insetSum += dx;
+                covered++;
+            }
+            int inset = (int)Math.floor(insetSum / covered);
+            double fraction = insetSum / covered - inset;
+            int edgeAlpha = (int)Math.round(alpha * (1.0 - fraction));
+            int yyTop = y + row;
+            int yyBottom = y + h - 1 - row;
+            if (inset > 0) {
+                g.fill(x, yyTop + 1, x + inset, yyTop + 2, (alpha << 24) | rgb);
+                g.fill(x + w - inset, yyTop + 1, x + w, yyTop + 2, (alpha << 24) | rgb);
+                g.fill(x, yyBottom, x + inset, yyBottom + 1, (alpha << 24) | rgb);
+                g.fill(x + w - inset, yyBottom, x + w, yyBottom + 1, (alpha << 24) | rgb);
+            }
+            if (edgeAlpha > 0 && inset < r) {
+                int edge = (edgeAlpha << 24) | rgb;
+                g.fill(x + inset, yyTop, x + inset + 1, yyTop + 1, edge);
+                g.fill(x + w - inset - 1, yyTop, x + w - inset, yyTop + 1, edge);
+                g.fill(x + inset, yyBottom, x + inset + 1, yyBottom + 1, edge);
+                g.fill(x + w - inset - 1, yyBottom, x + w - inset, yyBottom + 1, edge);
+            }
+            if (inset > 0) {
+                g.fill(x + inset, yyTop, x + w - inset, yyTop + 1, color);
+                g.fill(x + inset, yyBottom, x + w - inset, yyBottom + 1, color);
             }
         }
     }
