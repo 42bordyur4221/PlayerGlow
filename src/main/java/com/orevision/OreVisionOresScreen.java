@@ -30,7 +30,7 @@ public class OreVisionOresScreen extends Screen {
     }
     private void control(GuiGraphics g, int x, int y, int w, int h, String label, int mx, int my, boolean active, int accent) {
         boolean hover = inside(mx, my, x, y, w, h);
-        g.fill(x, y, x + w, y + h, active ? 0xFF203C50 : (hover ? 0xFF26364A : PANEL_LIGHT));
+        OreVisionGlass.card(g, x, y, w, h, active ? 0xFF203C50 : (hover ? 0xFF26364A : PANEL_LIGHT), active || hover);
         g.fill(x, y, x + 3, y + h, accent);
         g.drawString(font, Component.literal(label), x + 10, y + (h - 8) / 2, WHITE, false);
     }
