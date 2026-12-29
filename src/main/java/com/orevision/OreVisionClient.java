@@ -35,10 +35,6 @@ public class OreVisionClient {
     @SubscribeEvent
     public static void registerKeys(RegisterKeyMappingsEvent event) {
         event.register(OPEN_MENU);
-        event.register(TOGGLE_XRAY);
-        event.register(TOGGLE_ESP);
-        event.register(TOGGLE_FREECAM);
-        event.register(TOGGLE_FLYHACK);
         OreVisionModuleManager.registerDefaults();
     }
 
@@ -80,18 +76,7 @@ public class OreVisionClient {
                 if (mc.player != null) mc.setScreen(new OreVisionScreen(mc.screen));
             }
             if (mc.player == null || mc.screen != null) return;
-            while (TOGGLE_XRAY.consumeClick()) {
-                OreVisionModuleManager.toggle("xray");
-            }
-            while (TOGGLE_ESP.consumeClick()) {
-                OreVisionModuleManager.toggle("player_esp");
-            }
-            while (TOGGLE_FREECAM.consumeClick()) {
-                OreVisionModuleManager.toggle("freecam");
-            }
-            while (TOGGLE_FLYHACK.consumeClick()) {
-                OreVisionModuleManager.toggle("flyhack");
-            }
+            OreVisionHotkeys.tick(mc);
         }
     }
 }
