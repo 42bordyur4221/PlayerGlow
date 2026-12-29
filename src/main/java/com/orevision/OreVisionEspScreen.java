@@ -113,6 +113,7 @@ public class OreVisionEspScreen extends Screen {
         mobCategory(g, right, top + 13, 188, "Мирные", OreVisionConfig.passiveMobsEspEnabled, OreVisionConfig.passiveMobsEspColor, mx, my);
         mobCategory(g, right, top + 57, 188, "Нейтральные", OreVisionConfig.neutralMobsEspEnabled, OreVisionConfig.neutralMobsEspColor, mx, my);
         mobCategory(g, right, top + 101, 188, "Враждебные", OreVisionConfig.hostileMobsEspEnabled, OreVisionConfig.hostileMobsEspColor, mx, my);
+        toggle(g, right, top + 145, 188, "Расстояние до мобов", OreVisionConfig.espShowMobDistance, mx, my);
 
         control(g, x + 306, y + 296, 96, 23, "← Назад", mx, my, false, ACCENT);
     }
@@ -157,6 +158,7 @@ public class OreVisionEspScreen extends Screen {
             if (inside(mx, my, right + 156, top + 108, 22, 20)) OreVisionConfig.hostileMobsEspColor = nextColor(OreVisionConfig.hostileMobsEspColor);
             else OreVisionConfig.hostileMobsEspEnabled = !OreVisionConfig.hostileMobsEspEnabled;
         }
+        else if (inside(mx, my, right, top + 145, 188, 22)) OreVisionConfig.espShowMobDistance = !OreVisionConfig.espShowMobDistance;
         else return super.mouseClicked(mx, my, button);
         OreVisionConfig.save();
         return true;
