@@ -151,6 +151,8 @@ public class OreVisionScreen extends Screen {
             case "tracers" -> 3;
             case "coordinates_hud" -> 4;
             case "armor_hud" -> 5;
+            case "potion_hud" -> 6;
+            case "freecam" -> 7;
             default -> 6;
         };
     }
