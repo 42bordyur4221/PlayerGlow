@@ -57,7 +57,7 @@ public final class OreVisionFreeCam {
             OreVisionConfig.save();
             return;
         }
-        detached.setPos(mc.player.getX(), mc.player.getY() + mc.player.getEyeHeight(), mc.player.getZ());
+        // Keep the camera as a detached, client-only entity. Its position is driven\n        // exclusively by this controller; adding it to the level would tick/interpolate\n        // it like a normal entity and can cause camera jitter.\n        detached.setPos(mc.player.getX(), mc.player.getY(), mc.player.getZ());
         detached.setYRot(mc.player.getYRot());
         detached.setXRot(mc.player.getXRot());
         detached.xo = detached.getX();
