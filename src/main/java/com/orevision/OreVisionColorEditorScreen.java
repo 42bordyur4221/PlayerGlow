@@ -8,7 +8,8 @@ public class OreVisionColorEditorScreen extends Screen {
     private static final String[] TARGETS = {
         "Игроки", "Мобы: мирные", "Мобы: нейтральные", "Мобы: враждебные",
         "Алмаз", "Изумруд", "Золото", "Железо", "Медь", "Редстоун",
-        "Лазурит", "Уголь", "Кварц", "Древние обломки"
+        "Лазурит", "Уголь", "Кварц", "Древние обломки",
+        "Меню: акцент", "Меню: тёмный акцент", "Меню: панели", "Меню: карточки", "Меню: наведение"
     };
     private static final int PANEL = 0xFF1B1D25;
     private static final int CARD = 0xFF292C35;
@@ -36,7 +37,14 @@ public class OreVisionColorEditorScreen extends Screen {
         if (index == 1) return OreVisionConfig.passiveMobsEspColor;
         if (index == 2) return OreVisionConfig.neutralMobsEspColor;
         if (index == 3) return OreVisionConfig.hostileMobsEspColor;
-        return OreVisionConfig.oreColors[index - 4];
+        if (index < 14) return OreVisionConfig.oreColors[index - 4];
+        return switch (index) {
+            case 14 -> OreVisionConfig.menuAccentColor;
+            case 15 -> OreVisionConfig.menuAccentDarkColor;
+            case 16 -> OreVisionConfig.menuPanelColor;
+            case 17 -> OreVisionConfig.menuCardColor;
+            default -> OreVisionConfig.menuCardHoverColor;
+        };
     }
 
     private void setColor(int index, int color) {
@@ -45,7 +53,14 @@ public class OreVisionColorEditorScreen extends Screen {
         else if (index == 1) OreVisionConfig.passiveMobsEspColor = color;
         else if (index == 2) OreVisionConfig.neutralMobsEspColor = color;
         else if (index == 3) OreVisionConfig.hostileMobsEspColor = color;
-        else OreVisionConfig.oreColors[index - 4] = color;
+        else if (index < 14) OreVisionConfig.oreColors[index - 4] = color;
+        else switch (index) {
+            case 14 -> OreVisionConfig.menuAccentColor = color;
+            case 15 -> OreVisionConfig.menuAccentDarkColor = color;
+            case 16 -> OreVisionConfig.menuPanelColor = color;
+            case 17 -> OreVisionConfig.menuCardColor = color;
+            default -> OreVisionConfig.menuCardHoverColor = color;
+        }
         OreVisionConfig.save();
     }
 
@@ -54,7 +69,14 @@ public class OreVisionColorEditorScreen extends Screen {
         if (index == 1) return 0x45E879;
         if (index == 2) return 0xFFD83D;
         if (index == 3) return 0xFF4040;
-        return OreVisionConfig.DEFAULT_ORE_COLORS[index - 4];
+        if (index < 14) return OreVisionConfig.DEFAULT_ORE_COLORS[index - 4];
+        return switch (index) {
+            case 14 -> 0x9B8CFF;
+            case 15 -> 0x6256B8;
+            case 16 -> 0x161822;
+            case 17 -> 0x232530;
+            default -> 0x333542;
+        };
     }
 
     private void loadSelectedColor() {
