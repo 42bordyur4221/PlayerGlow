@@ -14,11 +14,11 @@ public class OreVisionScreen extends Screen {
     private final Screen parent;
 
     // Neutral graphite surfaces with the original soft violet accent.
-    private static final int GLASS = 0xE9161822;
-    private static final int CARD = 0xE9232530;
-    private static final int CARD_HOVER = 0xF0333542;
-    private static final int ACCENT = 0xFF9B8CFF;
-    private static final int ACCENT_DARK = 0xFF6256B8;
+    private static int GLASS = 0xE9161822;
+    private static int CARD = 0xE9232530;
+    private static int CARD_HOVER = 0xF0333542;
+    private static int ACCENT = 0xFF9B8CFF;
+    private static int ACCENT_DARK = 0xFF6256B8;
     private static final int WHITE = 0xFFF2F1F5;
     private static final int MUTED = 0xFFAAAAB4;
     private static final int LINE = 0xFF373947;
@@ -182,6 +182,12 @@ public class OreVisionScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        // Apply the user's saved RGB theme before drawing this frame.
+        GLASS = 0xE9000000 | OreVisionConfig.menuPanelColor;
+        CARD = 0xE9000000 | OreVisionConfig.menuCardColor;
+        CARD_HOVER = 0xF0000000 | OreVisionConfig.menuCardHoverColor;
+        ACCENT = 0xFF000000 | OreVisionConfig.menuAccentColor;
+        ACCENT_DARK = 0xFF000000 | OreVisionConfig.menuAccentDarkColor;
         // Avoid Minecraft post-process blur on the full-screen menu; it is expensive and unnecessary for glass UI.
         g.fill(0, 0, width, height, 0x88060812);
 
