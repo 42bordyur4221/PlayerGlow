@@ -22,9 +22,11 @@ public final class OreVisionHudEditorScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float partialTick) {
-        renderBlurredBackground(partialTick);
+        // Crisp translucent UI: keep the game world sharp behind glass.
+        g.fill(0, 0, width, height, 0x66050A12);
         g.fill(0, 0, width, height, 0x88050A12);
-        g.fill(width / 2 - 190, 12, width / 2 + 190, 54, 0xE9141E2D);
+        g.fill(width / 2 - 190, 12, width / 2 + 190, 54, 0xB9141E2D);
+        OreVisionGlass.panel(g, width / 2 - 190, 12, 380, 42, 14, 0x261D2030);
         g.fill(width / 2 - 190, 12, width / 2 + 190, 14, ACCENT);
         g.drawCenteredString(font, "OreVision  /  РЕДАКТОР HUD", width / 2, 21, TEXT);
         g.drawCenteredString(font, "Перетаскивай мышкой • Shift — движение только по вертикали", width / 2, 37, MUTED);
