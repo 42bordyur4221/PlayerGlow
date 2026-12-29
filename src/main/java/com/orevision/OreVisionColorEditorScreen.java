@@ -90,6 +90,18 @@ public class OreVisionColorEditorScreen extends Screen {
         return (red << 16) | (green << 8) | blue;
     }
 
+    private int sectionOffset(int index) {
+        return index < 4 ? 0 : index < 14 ? 18 : 36;
+    }
+
+    private int rowY(int index, int y) {
+        return y + 72 + index * 25 + sectionOffset(index) - listScroll;
+    }
+
+    private int maxListScroll() {
+        return Math.max(0, 72 + TARGETS.length * 25 + 36 - 266);
+    }
+
     private void drawSlider(GuiGraphics g, int x, int y, int w, String label, int value, int color) {
         g.drawString(font, Component.literal(label), x, y - 10, color, false);
         g.drawString(font, Component.literal(Integer.toString(value)), x + w - 24, y - 10, WHITE, false);
@@ -127,10 +139,16 @@ public class OreVisionColorEditorScreen extends Screen {
         g.drawString(font, Component.literal("ЦВЕТОВЫЕ ПРОФИЛИ"), x + 16, y + 54, ACCENT, false);
         g.enableScissor(x + 12, y + 70, x + 194, y + 266);
         for (int i = 0; i < TARGETS.length; i++) {
-            int rowY = y + 72 + i * 25 - listScroll;
+            int rowY = rowY(i, y);
+            if (i == 0 || i == 4 || i == 14) {
+                String section = i == 0 ? "ESP" : i == 4 ? "X-RAY" : "МЕНЮ";
+                int headerY = rowY - 16;
+                if (headerY >= y + 70 && headerY <= y + 250)
+                    g.drawString(font, Component.literal(section), x + 18, headerY, ACCENT, false);
+            }
             if (rowY < y + 46 || rowY > y + 266) continue;
             OreVisionGlass.card(g, x + 14, rowY, 176, 22, selected == i ? 0xFF383448 : CARD, selected == i);
-            OreVisionGlass.rounded(g, x + 18, rowY + 4, 16, 16, 8, 0xFF000000 | getColor(i));
+            OreVisionGlass.rounded(g, x + 18, rowY + 3, 16, 16, 8, 0xFF000000 | getColor(i));
             g.drawString(font, Component.literal(TARGETS[i]), x + 39, rowY + 7,
                 selected == i ? ACCENT : WHITE, false);
         }
@@ -166,11 +184,13 @@ public class OreVisionColorEditorScreen extends Screen {
         }
         int x = width / 2 - 220, y = height / 2 - 145;
         if (mx >= x + 14 && mx <= x + 190 && my >= y + 70 && my <= y + 266) {
-            int index = (int)((my - (y + 72) + listScroll) / 25);
-            if (index >= 0 && index < TARGETS.length) {
-                selected = index;
-                loadSelectedColor();
-                return true;
+            for (int index = 0; index < TARGETS.length; index++) {
+                int rowY = rowY(index, y);
+                if (my >= rowY && my <= rowY + 22) {
+                    selected = index;
+                    loadSelectedColor();
+                    return true;
+                }
             }
         }
         if (mx >= x + 212 && mx <= x + 308 && my >= y + 215 && my <= y + 240) {
@@ -205,7 +225,7 @@ public class OreVisionColorEditorScreen extends Screen {
     @Override public boolean mouseScrolled(double mx, double my, double sx, double sy) {
         int x = width / 2 - 220, y = height / 2 - 145;
         if (mx >= x + 12 && mx <= x + 194 && my >= y + 70 && my <= y + 266) {
-            listScroll = Math.max(0, Math.min((TARGETS.length * 25) - 194, listScroll - (int)(sy * 25)));
+            listScroll = Math.max(0, Math.min(maxListScroll(), listScroll - (int)(sy * 25)));
             return true;
         }
         return super.mouseScrolled(mx, my, sx, sy);
