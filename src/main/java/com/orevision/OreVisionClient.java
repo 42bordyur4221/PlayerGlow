@@ -3,12 +3,15 @@ package com.orevision;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import org.lwjgl.glfw.GLFW;
 
 @EventBusSubscriber(modid = OreVision.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -51,6 +54,20 @@ public class OreVisionClient {
             if (OreVisionFreeCam.isActive() && mc.player != null) {
                 event.setYaw(mc.player.getYRot());
                 event.setPitch(mc.player.getXRot());
+            }
+        }
+
+        /**
+         * Some third-person animation mods can leave the local player's head model
+         * hidden after a detached camera was used. Restore only the base head part
+         * after rendering; leave the hat layer and all other animation parts untouched.
+         */
+        @SubscribeEvent
+        public static void onRenderPlayerPost(RenderPlayerEvent.Post event) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null || event.getEntity() != mc.player) return;
+            if (event.getRenderer().getModel() instanceof PlayerModel<?> model) {
+                model.head.visible = true;
             }
         }
 
