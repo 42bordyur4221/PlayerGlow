@@ -16,9 +16,6 @@ import org.lwjgl.glfw.GLFW;
 
 @EventBusSubscriber(modid = OreVision.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class OreVisionClient {
-    public static final KeyMapping OPEN_MAP = new KeyMapping(
-        "key.orevision.open_map", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_M, "key.categories.orevision"
-    );
     public static final KeyMapping OPEN_MENU = new KeyMapping(
         "key.orevision.open_menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_HOME, "key.categories.orevision"
     );
@@ -38,7 +35,6 @@ public class OreVisionClient {
     @SubscribeEvent
     public static void registerKeys(RegisterKeyMappingsEvent event) {
         event.register(OPEN_MENU);
-        event.register(OPEN_MAP);
         OreVisionModuleManager.registerDefaults();
     }
 
@@ -76,10 +72,6 @@ public class OreVisionClient {
             Minecraft mc = Minecraft.getInstance();
             OreVisionFreeCam.tick(mc);
             OreVisionFlyHack.tick(mc);
-            OreVisionWorldMap.tick(mc);
-            while (OPEN_MAP.consumeClick()) {
-                if (mc.player != null && mc.screen == null) OreVisionWorldMap.open(mc);
-            }
             while (OPEN_MENU.consumeClick()) {
                 if (mc.player != null) mc.setScreen(new OreVisionScreen(mc.screen));
             }
