@@ -32,6 +32,7 @@ public final class OreVisionHudRenderer {
         if (OreVisionConfig.coordinatesHudEnabled) drawCoordinates(g, mc);
         if (OreVisionConfig.armorHudEnabled) drawArmor(g, mc, height);
         if (OreVisionConfig.potionHudEnabled) drawPotions(g, mc, width);
+        if (OreVisionConfig.miniMapEnabled) drawMiniMap(g, mc, width);
         if (OreVisionConfig.tracersEnabled) drawTracers(g, mc, width, height);
     }
 
@@ -96,6 +97,60 @@ public final class OreVisionHudRenderer {
         g.pose().mulPose(com.mojang.math.Axis.ZP.rotation((float) Math.atan2(dy, dx)));
         g.fill(0, -1, (int) length, 1, 0xFF000000 | (color & 0xFFFFFF));
         g.pose().popPose();
+    }
+
+
+    /** Compact north-up radar map with nearby living entities and a local-player marker. */
+    private static void drawMiniMap(GuiGraphics g, Minecraft mc, int screenWidth) {
+        final int size = 124;
+        final int range = 64;
+        final int x = screenWidth - size - 10;
+        final int y = 10;
+        final int centerX = x + size / 2;
+        final int centerY = y + size / 2 + 4;
+        final int radius = size / 2 - 8;
+
+        g.fill(x, y, x + size, y + size, 0xC9101420);
+        g.fill(x, y, x + size, y + 2, 0xFF9B8CFF);
+        g.drawString(mc.font, Component.literal("MINIMAP"), x + 7, y + 6, TEXT, false);
+        g.drawString(mc.font, Component.literal("N"), centerX - 3, y + 19, MUTED, false);
+
+        // Subtle radar grid and range boundary.
+        g.fill(centerX - radius, centerY, centerX + radius + 1, centerY + 1, 0x665F6B7D);
+        g.fill(centerX, centerY - radius, centerX + 1, centerY + radius + 1, 0x665F6B7D);
+        g.fill(centerX - radius, centerY - radius, centerX + radius, centerY - radius + 1, 0x885F6B7D);
+        g.fill(centerX - radius, centerY + radius, centerX + radius, centerY + radius + 1, 0x885F6B7D);
+        g.fill(centerX - radius, centerY - radius, centerX - radius + 1, centerY + radius, 0x885F6B7D);
+        g.fill(centerX + radius - 1, centerY - radius, centerX + radius, centerY + radius, 0x885F6B7D);
+
+        var player = mc.player;
+        var area = player.getBoundingBox().inflate(range);
+        for (var entity : mc.level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, area,
+                e -> e.isAlive() && e != player && player.distanceTo(e) <= range)) {
+            double dx = entity.getX() - player.getX();
+            double dz = entity.getZ() - player.getZ();
+            int dotX = centerX + (int) Math.round(dx / range * radius);
+            int dotY = centerY + (int) Math.round(dz / range * radius);
+            if (Math.abs(dotX - centerX) > radius || Math.abs(dotY - centerY) > radius) continue;
+
+            int color;
+            if (entity instanceof net.minecraft.world.entity.player.Player) {
+                color = 0xFFFF5555;
+            } else if (entity instanceof net.minecraft.world.entity.monster.Enemy) {
+                color = 0xFFFF5555;
+            } else if (entity instanceof net.minecraft.world.entity.NeutralMob) {
+                color = 0xFFFFD34E;
+            } else {
+                color = 0xFF55E58A;
+            }
+            g.fill(dotX - 2, dotY - 2, dotX + 3, dotY + 3, color);
+        }
+
+        // Player marker remains fixed in the center; the map is north-up.
+        g.fill(centerX - 1, centerY - 5, centerX + 2, centerY + 5, 0xFFFFFFFF);
+        g.fill(centerX - 5, centerY - 1, centerX + 6, centerY + 2, 0xFFFFFFFF);
+        g.fill(centerX - 2, centerY - 2, centerX + 3, centerY + 3, 0xFF9B8CFF);
+        g.drawString(mc.font, Component.literal(range + "m"), x + 7, y + size - 12, MUTED, false);
     }
 
     private static void drawCoordinates(GuiGraphics g, Minecraft mc) {
