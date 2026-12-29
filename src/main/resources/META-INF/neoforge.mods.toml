@@ -5,10 +5,10 @@ license="MIT"
 [[mods]]
 modId="orevision"
 version="1.0.0"
-displayName="OreVision"
+displayName="PROVision"
 authors="42bordyur4221"
 description='''
-OreVision — X-Ray и ESP для Minecraft.
+PROVision — X-Ray и ESP для Minecraft.
 '''
 
 [[dependencies.orevision]]
