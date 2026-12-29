@@ -132,7 +132,6 @@ public class OreVisionScreen extends Screen {
         boolean enabled = module.isEnabled();
         rounded(g, x, y, w, h, 13, enabled ? 0xD932303C : (hover ? 0xD0333542 : 0xB9232530));
         OreVisionGlass.card(g, x, y, w, h, 0x1CFFFFFF, enabled || hover);
-        rounded(g, x, y, 3, h, 2, enabled ? ACCENT : LINE);
         if (enabled) g.fill(x + 7, y + 2, x + w - 7, y + 3, 0x665F55A8);
 
         String name = module.name();
