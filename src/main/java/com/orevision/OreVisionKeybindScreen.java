@@ -1,7 +1,6 @@
 package com.orevision;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -10,13 +9,15 @@ import org.lwjgl.glfw.GLFW;
 
 public class OreVisionKeybindScreen extends Screen {
     private final Screen parent;
-    private KeyMapping waitingFor;
+    private int waitingFor = -1;
     private static final int PANEL = 0xE9141E2D;
     private static final int PANEL_LIGHT = 0xFF1D2A3B;
     private static final int MUTED = 0xFF91A5BC;
     private static final int ACCENT = 0xFF35C8F4;
     private static final int LINE = 0xFF304258;
     private static final int WHITE = 0xFFF3F7FC;
+    private static final String[] IDS = {"menu", "xray", "player_esp", "freecam", "flyhack"};
+    private static final String[] NAMES = {"Открыть меню OreVision", "Переключить X-Ray", "Переключить ESP игроков", "Свободная камера FreeCam", "Полёт персонажа FlyHack"};
 
     private int panelX() { return Math.max(8, width / 2 - 210); }
     private int panelY() { return Math.max(8, height / 2 - 168); }
@@ -30,45 +31,47 @@ public class OreVisionKeybindScreen extends Screen {
         return mx >= x && mx <= x + w && my >= y && my <= y + h;
     }
 
-    private KeyMapping[] mappings() {
-        return new KeyMapping[] { OreVisionClient.OPEN_MENU, OreVisionClient.TOGGLE_XRAY, OreVisionClient.TOGGLE_ESP, OreVisionClient.TOGGLE_FREECAM, OreVisionClient.TOGGLE_FLYHACK };
+    private String keyName(int index) {
+        if (index == 0) return OreVisionClient.OPEN_MENU.getKey().getDisplayName().getString();
+        return OreVisionHotkeys.displayName(IDS[index]);
     }
 
-    private String keyName(KeyMapping mapping) {
-        return mapping.getKey().getDisplayName().getString();
+    private void applyKeyboard(int index, int keyCode, int scanCode) {
+        if (index == 0) {
+            OreVisionClient.OPEN_MENU.setKey(InputConstants.getKey(keyCode, scanCode));
+            net.minecraft.client.KeyMapping.resetMapping();
+            Minecraft.getInstance().options.save();
+        } else {
+            OreVisionHotkeys.set(IDS[index], keyCode, false);
+        }
+        waitingFor = -1;
     }
 
-    private void applyBinding(KeyMapping mapping, InputConstants.Key key) {
-        mapping.setKey(key);
-        KeyMapping.resetMapping();
-        Minecraft.getInstance().options.save();
-        waitingFor = null;
+    private void applyMouse(int index, int button) {
+        if (index == 0) {
+            OreVisionClient.OPEN_MENU.setKey(InputConstants.Type.MOUSE.getOrCreate(button));
+            net.minecraft.client.KeyMapping.resetMapping();
+            Minecraft.getInstance().options.save();
+        } else {
+            OreVisionHotkeys.set(IDS[index], button, true);
+        }
+        waitingFor = -1;
     }
 
-    private InputConstants.Key defaultKey(KeyMapping mapping) {
-        if (mapping == OreVisionClient.OPEN_MENU) return InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_HOME);
-        if (mapping == OreVisionClient.TOGGLE_XRAY) return InputConstants.Type.MOUSE.getOrCreate(GLFW.GLFW_MOUSE_BUTTON_5);
-        if (mapping == OreVisionClient.TOGGLE_ESP) return InputConstants.Type.MOUSE.getOrCreate(GLFW.GLFW_MOUSE_BUTTON_4);
-        if (mapping == OreVisionClient.TOGGLE_FREECAM) return InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_G);
-        return InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_V);
-    }
-
-    private void resetBinding(KeyMapping mapping) {
-        mapping.setKey(defaultKey(mapping));
-        KeyMapping.resetMapping();
-        Minecraft.getInstance().options.save();
-        waitingFor = null;
+    private void resetBinding(int index) {
+        if (index == 0) {
+            OreVisionClient.OPEN_MENU.setKey(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_HOME));
+            net.minecraft.client.KeyMapping.resetMapping();
+            Minecraft.getInstance().options.save();
+        } else {
+            OreVisionHotkeys.reset(IDS[index]);
+        }
+        waitingFor = -1;
     }
 
     private void restoreDefaults() {
-        OreVisionClient.OPEN_MENU.setKey(defaultKey(OreVisionClient.OPEN_MENU));
-        OreVisionClient.TOGGLE_XRAY.setKey(defaultKey(OreVisionClient.TOGGLE_XRAY));
-        OreVisionClient.TOGGLE_ESP.setKey(defaultKey(OreVisionClient.TOGGLE_ESP));
-        OreVisionClient.TOGGLE_FREECAM.setKey(defaultKey(OreVisionClient.TOGGLE_FREECAM));
-        OreVisionClient.TOGGLE_FLYHACK.setKey(defaultKey(OreVisionClient.TOGGLE_FLYHACK));
-        KeyMapping.resetMapping();
-        Minecraft.getInstance().options.save();
-        waitingFor = null;
+        for (int i = 0; i < IDS.length; i++) resetBinding(i);
+        waitingFor = -1;
     }
 
     @Override
@@ -87,18 +90,16 @@ public class OreVisionKeybindScreen extends Screen {
         g.drawString(font, Component.literal("НАСТРОЙКА КЛАВИШ"), x + 144, y + 17, ACCENT, false);
         g.drawString(font, Component.literal("Нажми на действие, затем клавишу или кнопку мыши."), x + 18, y + 58, MUTED, false);
 
-        KeyMapping[] keys = mappings();
-        String[] names = { "Открыть меню", "Переключить X-Ray", "Переключить ESP игроков", "Свободная камера FreeCam", "Полёт персонажа FlyHack" };
-        for (int i = 0; i < keys.length; i++) {
+        for (int i = 0; i < IDS.length; i++) {
             int rowY = y + 78 + i * 36;
-            boolean active = waitingFor == keys[i];
+            boolean active = waitingFor == i;
             boolean hover = inside(mx, my, x + 18, rowY, 384, 32);
             g.fill(x + 18, rowY, x + 402, rowY + 32, active ? 0xFF203C50 : (hover ? 0xFF26364A : PANEL_LIGHT));
             g.fill(x + 18, rowY, x + 20, rowY + 32, active ? ACCENT : LINE);
-            g.drawString(font, Component.literal(names[i]), x + 30, rowY + 12, WHITE, false);
+            g.drawString(font, Component.literal(NAMES[i]), x + 30, rowY + 12, WHITE, false);
             g.fill(x + 258, rowY + 5, x + 280, rowY + 27, 0xFF101B29);
             g.drawCenteredString(font, Component.literal("↺"), x + 269, rowY + 12, MUTED);
-            String value = active ? "НАЖМИ КЛАВИШУ..." : keyName(keys[i]);
+            String value = active ? "НАЖМИ КЛАВИШУ..." : keyName(i);
             int valueWidth = font.width(value);
             g.fill(x + 286, rowY + 5, x + 390, rowY + 27, active ? 0xFF176B83 : 0xFF101B29);
             g.drawString(font, Component.literal(value), x + 338 - valueWidth / 2, rowY + 12, active ? 0xFFFFFFFF : ACCENT, false);
@@ -116,21 +117,21 @@ public class OreVisionKeybindScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (waitingFor != null) {
-            applyBinding(waitingFor, InputConstants.Type.MOUSE.getOrCreate(button));
+        if (waitingFor >= 0) {
+            applyMouse(waitingFor, button);
             return true;
         }
         if (button != 0) return super.mouseClicked(mouseX, mouseY, button);
         int x = panelX();
         int y = panelY();
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < IDS.length; i++) {
             int rowY = y + 78 + i * 36;
             if (inside(mouseX, mouseY, x + 258, rowY + 5, 22, 22)) {
-                resetBinding(mappings()[i]);
+                resetBinding(i);
                 return true;
             }
             if (inside(mouseX, mouseY, x + 18, rowY, 384, 32)) {
-                waitingFor = mappings()[i];
+                waitingFor = i;
                 return true;
             }
         }
@@ -147,12 +148,9 @@ public class OreVisionKeybindScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (waitingFor != null) {
-            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
-                waitingFor = null;
-            } else {
-                applyBinding(waitingFor, InputConstants.getKey(keyCode, scanCode));
-            }
+        if (waitingFor >= 0) {
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) waitingFor = -1;
+            else applyKeyboard(waitingFor, keyCode, scanCode);
             return true;
         }
         if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
@@ -164,7 +162,7 @@ public class OreVisionKeybindScreen extends Screen {
 
     @Override
     public void onClose() {
-        waitingFor = null;
+        waitingFor = -1;
         if (minecraft != null) minecraft.setScreen(parent);
     }
 
