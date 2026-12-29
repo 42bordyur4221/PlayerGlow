@@ -283,7 +283,6 @@ public class OreVisionScreen extends Screen {
     private void drawBottomButton(GuiGraphics g, int x, int y, int w, String label, int mx, int my) {
         boolean hover = inside(mx, my, x, y, w, 20);
         rounded(g, x, y, w, 20, 10, hover ? CARD_HOVER : CARD);
-        rounded(g, x, y, 3, 20, 2, hover ? ACCENT : LINE);
         g.drawCenteredString(font, Component.literal(label), x + w / 2, y + 6, WHITE);
     }
 
