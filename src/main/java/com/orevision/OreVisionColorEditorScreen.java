@@ -1,7 +1,6 @@
 package com.orevision;
 
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -20,7 +19,8 @@ public class OreVisionColorEditorScreen extends Screen {
     private final Screen parent;
     private int selected;
     private int listScroll;
-    private EditBox red, green, blue;
+    private int red, green, blue;
+    private int draggingChannel = -1;
 
     public OreVisionColorEditorScreen(Screen parent) {
         super(Component.literal("OreVision — RGB Editor"));
@@ -28,26 +28,7 @@ public class OreVisionColorEditorScreen extends Screen {
     }
 
     @Override protected void init() {
-        int x = width / 2 + 18;
-        int y = height / 2 - 37;
-        red = channelBox(x, y, "R");
-        green = channelBox(x + 76, y, "G");
-        blue = channelBox(x + 152, y, "B");
-        addRenderableWidget(red);
-        addRenderableWidget(green);
-        addRenderableWidget(blue);
-        setInitialFocus(red);
         loadSelectedColor();
-    }
-
-    private EditBox channelBox(int x, int y, String label) {
-        EditBox box = new EditBox(font, x, y, 64, 22, Component.literal(label));
-        box.setMaxLength(3);
-        box.setBordered(true);
-        box.setTextColor(0xFFF2F1F5);
-        box.setTextColorUneditable(0xFFAAAAB4);
-        box.setFilter(v -> v.isEmpty() || v.matches("\\d{1,3}"));
-        return box;
     }
 
     private int getColor(int index) {
@@ -78,18 +59,32 @@ public class OreVisionColorEditorScreen extends Screen {
 
     private void loadSelectedColor() {
         int color = getColor(selected);
-        red.setValue(Integer.toString((color >> 16) & 255));
-        green.setValue(Integer.toString((color >> 8) & 255));
-        blue.setValue(Integer.toString(color & 255));
-    }
-
-    private int channel(EditBox box) {
-        try { return Math.max(0, Math.min(255, Integer.parseInt(box.getValue()))); }
-        catch (NumberFormatException ignored) { return 0; }
+        red = (color >> 16) & 255;
+        green = (color >> 8) & 255;
+        blue = color & 255;
     }
 
     private int editedColor() {
-        return (channel(red) << 16) | (channel(green) << 8) | channel(blue);
+        return (red << 16) | (green << 8) | blue;
+    }
+
+    private void drawSlider(GuiGraphics g, int x, int y, int w, String label, int value, int color) {
+        g.drawString(font, Component.literal(label), x, y - 10, color, false);
+        g.drawString(font, Component.literal(Integer.toString(value)), x + w - 24, y - 10, WHITE, false);
+        g.fill(x, y, x + w, y + 6, 0xFF41434D);
+        int filled = (int)((w - 6) * (value / 255.0));
+        g.fill(x, y, x + filled + 3, y + 6, color);
+        int knobX = x + filled;
+        g.fill(knobX, y - 3, knobX + 7, y + 10, WHITE);
+    }
+
+    private void updateSlider(double mouseX, int channel) {
+        int x = width / 2 + 2;
+        int w = 208;
+        int value = (int)Math.round(Math.max(0, Math.min(1, (mouseX - x) / w)) * 255);
+        if (channel == 0) red = value;
+        else if (channel == 1) green = value;
+        else blue = value;
     }
 
     private void apply() {
@@ -120,14 +115,13 @@ public class OreVisionColorEditorScreen extends Screen {
 
         g.drawString(font, Component.literal("НАСТРОЙКА ЦВЕТА"), x + 212, y + 54, ACCENT, false);
         g.drawString(font, Component.literal(TARGETS[selected]), x + 212, y + 76, WHITE, false);
-        g.drawString(font, Component.literal("R"), x + 240, y + 96, 0xFFFF7777, false);
-        g.drawString(font, Component.literal("G"), x + 316, y + 96, 0xFF72E69A, false);
-        g.drawString(font, Component.literal("B"), x + 392, y + 96, 0xFF79A9FF, false);
+        drawSlider(g, x + 212, y + 111, 208, "R", red, 0xFFFF7777);
+        drawSlider(g, x + 212, y + 139, 208, "G", green, 0xFF72E69A);
+        drawSlider(g, x + 212, y + 167, 208, "B", blue, 0xFF79A9FF);
 
-        super.render(g, mx, my, partialTick);
         int preview = 0xFF000000 | editedColor();
-        g.fill(x + 212, y + 132, x + 420, y + 166, preview);
-        g.drawString(font, Component.literal(String.format("#%06X", editedColor())), x + 212, y + 174, MUTED, false);
+        g.fill(x + 212, y + 185, x + 420, y + 205, preview);
+        g.drawString(font, Component.literal(String.format("#%06X", editedColor())), x + 212, y + 207, MUTED, false);
 
         button(g, x + 212, y + 215, 96, "Применить", mx, my, ACCENT);
         button(g, x + 316, y + 215, 104, "Сбросить", mx, my, 0xFF686078);
@@ -141,6 +135,12 @@ public class OreVisionColorEditorScreen extends Screen {
 
     @Override public boolean mouseClicked(double mx, double my, int button) {
         if (button != 0) return super.mouseClicked(mx, my, button);
+        int sx = width / 2 + 2, sy = height / 2 - 34;
+        if (mx >= sx - 4 && mx <= sx + 212) {
+            if (my >= sy - 4 && my <= sy + 10) { draggingChannel = 0; updateSlider(mx, 0); return true; }
+            if (my >= sy + 24 && my <= sy + 38) { draggingChannel = 1; updateSlider(mx, 1); return true; }
+            if (my >= sy + 52 && my <= sy + 66) { draggingChannel = 2; updateSlider(mx, 2); return true; }
+        }
         int x = width / 2 - 220, y = height / 2 - 145;
         if (mx >= x + 14 && mx <= x + 190 && my >= y + 70 && my <= y + 266) {
             int index = (int)((my - (y + 72) + listScroll) / 25);
@@ -164,6 +164,19 @@ public class OreVisionColorEditorScreen extends Screen {
             return true;
         }
         return super.mouseClicked(mx, my, button);
+    }
+
+    @Override public boolean mouseDragged(double mx, double my, int button, double dragX, double dragY) {
+        if (button == 0 && draggingChannel >= 0) {
+            updateSlider(mx, draggingChannel);
+            return true;
+        }
+        return super.mouseDragged(mx, my, button, dragX, dragY);
+    }
+
+    @Override public boolean mouseReleased(double mx, double my, int button) {
+        if (button == 0) draggingChannel = -1;
+        return super.mouseReleased(mx, my, button);
     }
 
     @Override public boolean mouseScrolled(double mx, double my, double sx, double sy) {
