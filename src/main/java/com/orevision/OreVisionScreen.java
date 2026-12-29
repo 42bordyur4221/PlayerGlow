@@ -131,7 +131,6 @@ public class OreVisionScreen extends Screen {
     private int moduleHeight(OreVisionModule module) {
         int index = switch (module.id()) {
             case "fullbright" -> 9;
-            case "fullbright" -> 9;
             case "xray" -> 0;
             case "player_esp" -> 1;
             case "mob_esp" -> 2;
@@ -148,6 +147,7 @@ public class OreVisionScreen extends Screen {
 
     private int moduleIndex(OreVisionModule module) {
         return switch (module.id()) {
+            case "fullbright" -> 9;
             case "xray" -> 0;
             case "player_esp" -> 1;
             case "mob_esp" -> 2;
