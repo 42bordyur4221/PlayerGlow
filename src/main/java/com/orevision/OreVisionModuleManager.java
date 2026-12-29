@@ -30,6 +30,9 @@ public final class OreVisionModuleManager {
         MODULES.add(new OreVisionModule("freecam", "FreeCam", "Свободная камера: полёт без перемещения персонажа",
             OreVisionModule.Category.MOVEMENT, () -> OreVisionConfig.freecamEnabled,
             value -> OreVisionConfig.freecamEnabled = value, OreVisionClient.TOGGLE_FREECAM));
+        MODULES.add(new OreVisionModule("flyhack", "FlyHack", "Свободный полёт персонажа с настройкой скорости",
+            OreVisionModule.Category.MOVEMENT, () -> OreVisionConfig.flyHackEnabled,
+            value -> OreVisionConfig.flyHackEnabled = value, OreVisionClient.TOGGLE_FLYHACK));
         MODULES.add(new OreVisionModule("coordinates_hud", "Координаты", "Координаты и направление игрока на экране",
             OreVisionModule.Category.HUD, () -> OreVisionConfig.coordinatesHudEnabled,
             value -> OreVisionConfig.coordinatesHudEnabled = value, null));
