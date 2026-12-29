@@ -188,7 +188,7 @@ public class OreVisionScreen extends Screen {
                 x + 10, y + 51, enabled ? ACCENT : MUTED, false);
             if (module.id().equals("freecam") || module.id().equals("flyhack")) {
                 double moduleSpeed = module.id().equals("freecam") ? OreVisionConfig.freecamSpeed : OreVisionConfig.flyHackSpeed;
-                String speed = String.format(Locale.ROOT, "Скорость: %.2f  •  нажми для изменения", moduleSpeed);
+                String speed = String.format(Locale.ROOT, "Скорость: %.2f  •  Ctrl: ×3", moduleSpeed);
                 g.drawString(font, Component.literal(speed), x + 10, y + 68, ACCENT, false);
             } else if (hasSettings(module)) {
                 String action = "НАСТРОИТЬ  →";
