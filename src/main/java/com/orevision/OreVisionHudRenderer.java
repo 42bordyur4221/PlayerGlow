@@ -100,57 +100,51 @@ public final class OreVisionHudRenderer {
     }
 
 
-    /** Compact north-up radar map with nearby living entities and a local-player marker. */
+    /** Terrain minimap backed by the same persistent block atlas as the world map. */
     private static void drawMiniMap(GuiGraphics g, Minecraft mc, int screenWidth) {
-        final int size = 124;
-        final int range = 64;
+        final int size = 132;
+        final int mapSize = 112;
+        final int range = mapSize / 2;
         final int x = screenWidth - size - 10;
         final int y = 10;
-        final int centerX = x + size / 2;
-        final int centerY = y + size / 2 + 4;
-        final int radius = size / 2 - 8;
+        final int mapX = x + 10;
+        final int mapY = y + 18;
+        final int centerX = mapX + range;
+        final int centerY = mapY + range;
+        int playerX = mc.player.getBlockX();
+        int playerZ = mc.player.getBlockZ();
 
-        g.fill(x, y, x + size, y + size, 0xC9101420);
+        g.fill(x, y, x + size, y + size, 0xE910141C);
         g.fill(x, y, x + size, y + 2, 0xFF9B8CFF);
-        g.drawString(mc.font, Component.literal("MINIMAP"), x + 7, y + 6, TEXT, false);
-        g.drawString(mc.font, Component.literal("N"), centerX - 3, y + 19, MUTED, false);
+        g.drawString(mc.font, Component.literal("OREVISION"), x + 7, y + 5, TEXT, false);
 
-        // Subtle radar grid and range boundary.
-        g.fill(centerX - radius, centerY, centerX + radius + 1, centerY + 1, 0x665F6B7D);
-        g.fill(centerX, centerY - radius, centerX + 1, centerY + radius + 1, 0x665F6B7D);
-        g.fill(centerX - radius, centerY - radius, centerX + radius, centerY - radius + 1, 0x885F6B7D);
-        g.fill(centerX - radius, centerY + radius, centerX + radius, centerY + radius + 1, 0x885F6B7D);
-        g.fill(centerX - radius, centerY - radius, centerX - radius + 1, centerY + radius, 0x885F6B7D);
-        g.fill(centerX + radius - 1, centerY - radius, centerX + radius, centerY + radius, 0x885F6B7D);
-
-        var player = mc.player;
-        var area = player.getBoundingBox().inflate(range);
-        for (var entity : mc.level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, area,
-                e -> e.isAlive() && e != player && player.distanceTo(e) <= range)) {
-            double dx = entity.getX() - player.getX();
-            double dz = entity.getZ() - player.getZ();
-            int dotX = centerX + (int) Math.round(dx / range * radius);
-            int dotY = centerY + (int) Math.round(dz / range * radius);
-            if (Math.abs(dotX - centerX) > radius || Math.abs(dotY - centerY) > radius) continue;
-
-            int color;
-            if (entity instanceof net.minecraft.world.entity.player.Player) {
-                color = 0xFFFF5555;
-            } else if (entity instanceof net.minecraft.world.entity.monster.Enemy) {
-                color = 0xFFFF5555;
-            } else if (entity instanceof net.minecraft.world.entity.NeutralMob) {
-                color = 0xFFFFD34E;
-            } else {
-                color = 0xFF55E58A;
+        // One map pixel represents one block. North is always at the top.
+        for (int dz = -range; dz < range; dz++) {
+            for (int dx = -range; dx < range; dx++) {
+                int color = OreVisionWorldMap.colorAt(playerX + dx, playerZ + dz);
+                g.fill(centerX + dx, centerY + dz, centerX + dx + 1, centerY + dz + 1, color);
             }
-            g.fill(dotX - 2, dotY - 2, dotX + 3, dotY + 3, color);
         }
 
-        // Player marker remains fixed in the center; the map is north-up.
-        g.fill(centerX - 1, centerY - 5, centerX + 2, centerY + 5, 0xFFFFFFFF);
-        g.fill(centerX - 5, centerY - 1, centerX + 6, centerY + 2, 0xFFFFFFFF);
-        g.fill(centerX - 2, centerY - 2, centerX + 3, centerY + 3, 0xFF9B8CFF);
-        g.drawString(mc.font, Component.literal(range + "m"), x + 7, y + size - 12, MUTED, false);
+        // Nearby entities are drawn over the terrain, not instead of it.
+        var area = mc.player.getBoundingBox().inflate(range);
+        for (var entity : mc.level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, area,
+                e -> e.isAlive() && e != mc.player && mc.player.distanceTo(e) <= range)) {
+            int dotX = centerX + (int)Math.round(entity.getX() - mc.player.getX());
+            int dotY = centerY + (int)Math.round(entity.getZ() - mc.player.getZ());
+            if (dotX < mapX || dotX >= mapX + mapSize || dotY < mapY || dotY >= mapY + mapSize) continue;
+            int color = entity instanceof net.minecraft.world.entity.player.Player
+                    || entity instanceof net.minecraft.world.entity.monster.Enemy ? 0xFFFF5555
+                    : entity instanceof net.minecraft.world.entity.NeutralMob ? 0xFFFFD34E : 0xFF55E58A;
+            g.fill(dotX - 2, dotY - 2, dotX + 3, dotY + 3, 0xFF151820);
+            g.fill(dotX - 1, dotY - 1, dotX + 2, dotY + 2, color);
+        }
+
+        // Player marker with a small direction needle.
+        g.fill(centerX - 4, centerY - 4, centerX + 5, centerY + 5, 0xFF171923);
+        g.fill(centerX - 2, centerY - 2, centerX + 3, centerY + 3, 0xFFFFFFFF);
+        g.fill(centerX - 1, centerY - 1, centerX + 2, centerY + 2, 0xFF9B8CFF);
+        g.drawString(mc.font, "X " + playerX + "  Z " + playerZ, x + 7, y + size - 11, MUTED, false);
     }
 
     private static void drawCoordinates(GuiGraphics g, Minecraft mc) {
