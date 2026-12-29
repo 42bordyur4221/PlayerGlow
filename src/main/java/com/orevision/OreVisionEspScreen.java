@@ -106,6 +106,8 @@ public class OreVisionEspScreen extends Screen {
         toggle(g, left, top + 47, 188, "Показывать имена", OreVisionConfig.espShowNames, mx, my);
         toggle(g, left, top + 73, 188, "Показывать расстояние", OreVisionConfig.espShowDistance, mx, my);
         colorControl(g, left, top + 99, 188, "Цвет игроков", OreVisionConfig.playerEspColor, mx, my);
+        toggle(g, left, top + 125, 188, "Показывать наблюдателей", OreVisionConfig.spectatorsEspEnabled, mx, my);
+        colorControl(g, left, top + 151, 188, "Цвет наблюдателей", OreVisionConfig.spectatorEspColor, mx, my);
 
         g.drawString(font, Component.literal("КАТЕГОРИИ МОБОВ"), right, top, ACCENT, false);
         mobCategory(g, right, top + 13, 188, "Мирные", OreVisionConfig.passiveMobsEspEnabled, OreVisionConfig.passiveMobsEspColor, mx, my);
@@ -138,6 +140,8 @@ public class OreVisionEspScreen extends Screen {
         if (inside(mx, my, left, top + 47, 188, 22)) OreVisionConfig.espShowNames = !OreVisionConfig.espShowNames;
         else if (inside(mx, my, left, top + 73, 188, 22)) OreVisionConfig.espShowDistance = !OreVisionConfig.espShowDistance;
         else if (inside(mx, my, left, top + 99, 188, 22)) OreVisionConfig.playerEspColor = nextColor(OreVisionConfig.playerEspColor);
+        else if (inside(mx, my, left, top + 125, 188, 22)) OreVisionConfig.spectatorsEspEnabled = !OreVisionConfig.spectatorsEspEnabled;
+        else if (inside(mx, my, left, top + 151, 188, 22)) OreVisionConfig.spectatorEspColor = nextColor(OreVisionConfig.spectatorEspColor);
         else if (inside(mx, my, right, top + 13, 188, 34)) {
             if (inside(mx, my, right + 156, top + 20, 22, 20)) OreVisionConfig.passiveMobsEspColor = nextColor(OreVisionConfig.passiveMobsEspColor);
             else OreVisionConfig.passiveMobsEspEnabled = !OreVisionConfig.passiveMobsEspEnabled;
