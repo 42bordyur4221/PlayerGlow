@@ -27,6 +27,9 @@ public final class OreVisionModuleManager {
         MODULES.add(new OreVisionModule("tracers", "Tracers", "Линии от центра экрана к игрокам и мобам",
             OreVisionModule.Category.VISUALS, () -> OreVisionConfig.tracersEnabled,
             value -> OreVisionConfig.tracersEnabled = value, null));
+        MODULES.add(new OreVisionModule("freecam", "FreeCam", "Свободная камера: полёт без перемещения персонажа",
+            OreVisionModule.Category.MOVEMENT, () -> OreVisionConfig.freecamEnabled,
+            value -> OreVisionConfig.freecamEnabled = value, OreVisionClient.TOGGLE_FREECAM));
         MODULES.add(new OreVisionModule("coordinates_hud", "Координаты", "Координаты и направление игрока на экране",
             OreVisionModule.Category.HUD, () -> OreVisionConfig.coordinatesHudEnabled,
             value -> OreVisionConfig.coordinatesHudEnabled = value, null));
