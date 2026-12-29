@@ -19,7 +19,7 @@ public class OreVisionKeybindScreen extends Screen {
     private static final int WHITE = 0xFFF3F7FC;
 
     private int panelX() { return Math.max(8, width / 2 - 210); }
-    private int panelY() { return Math.max(8, height / 2 - 132); }
+    private int panelY() { return Math.max(8, height / 2 - 150); }
 
     public OreVisionKeybindScreen(Screen parent) {
         super(Component.literal("OreVision — Настройка клавиш"));
@@ -31,7 +31,7 @@ public class OreVisionKeybindScreen extends Screen {
     }
 
     private KeyMapping[] mappings() {
-        return new KeyMapping[] { OreVisionClient.OPEN_MENU, OreVisionClient.TOGGLE_XRAY, OreVisionClient.TOGGLE_ESP };
+        return new KeyMapping[] { OreVisionClient.OPEN_MENU, OreVisionClient.TOGGLE_XRAY, OreVisionClient.TOGGLE_ESP, OreVisionClient.TOGGLE_FREECAM };
     }
 
     private String keyName(KeyMapping mapping) {
@@ -48,7 +48,8 @@ public class OreVisionKeybindScreen extends Screen {
     private InputConstants.Key defaultKey(KeyMapping mapping) {
         if (mapping == OreVisionClient.OPEN_MENU) return InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_HOME);
         if (mapping == OreVisionClient.TOGGLE_XRAY) return InputConstants.Type.MOUSE.getOrCreate(GLFW.GLFW_MOUSE_BUTTON_5);
-        return InputConstants.Type.MOUSE.getOrCreate(GLFW.GLFW_MOUSE_BUTTON_4);
+        if (mapping == OreVisionClient.TOGGLE_ESP) return InputConstants.Type.MOUSE.getOrCreate(GLFW.GLFW_MOUSE_BUTTON_4);
+        return InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_G);
     }
 
     private void resetBinding(KeyMapping mapping) {
@@ -62,6 +63,7 @@ public class OreVisionKeybindScreen extends Screen {
         OreVisionClient.OPEN_MENU.setKey(defaultKey(OreVisionClient.OPEN_MENU));
         OreVisionClient.TOGGLE_XRAY.setKey(defaultKey(OreVisionClient.TOGGLE_XRAY));
         OreVisionClient.TOGGLE_ESP.setKey(defaultKey(OreVisionClient.TOGGLE_ESP));
+        OreVisionClient.TOGGLE_FREECAM.setKey(defaultKey(OreVisionClient.TOGGLE_FREECAM));
         KeyMapping.resetMapping();
         Minecraft.getInstance().options.save();
         waitingFor = null;
@@ -74,8 +76,8 @@ public class OreVisionKeybindScreen extends Screen {
         int x = panelX();
         int y = panelY();
 
-        g.fill(x + 4, y + 5, x + 424, y + 269, 0x55000000);
-        g.fill(x, y, x + 420, y + 264, PANEL);
+        g.fill(x + 4, y + 5, x + 424, y + 305, 0x55000000);
+        g.fill(x, y, x + 420, y + 300, PANEL);
         g.fill(x, y, x + 420, y + 3, ACCENT);
         g.fill(x + 12, y + 48, x + 408, y + 49, LINE);
 
@@ -84,9 +86,9 @@ public class OreVisionKeybindScreen extends Screen {
         g.drawString(font, Component.literal("Нажми на действие, затем клавишу или кнопку мыши."), x + 18, y + 58, MUTED, false);
 
         KeyMapping[] keys = mappings();
-        String[] names = { "Открыть меню", "Переключить X-Ray", "Переключить ESP игроков" };
+        String[] names = { "Открыть меню", "Переключить X-Ray", "Переключить ESP игроков", "Свободная камера FreeCam" };
         for (int i = 0; i < keys.length; i++) {
-            int rowY = y + 82 + i * 39;
+            int rowY = y + 78 + i * 36;
             boolean active = waitingFor == keys[i];
             boolean hover = inside(mx, my, x + 18, rowY, 384, 32);
             g.fill(x + 18, rowY, x + 402, rowY + 32, active ? 0xFF203C50 : (hover ? 0xFF26364A : PANEL_LIGHT));
@@ -100,14 +102,14 @@ public class OreVisionKeybindScreen extends Screen {
             g.drawString(font, Component.literal(value), x + 338 - valueWidth / 2, rowY + 12, active ? 0xFFFFFFFF : ACCENT, false);
         }
 
-        boolean resetHover = inside(mx, my, x + 18, y + 218, 174, 28);
-        boolean backHover = inside(mx, my, x + 306, y + 218, 96, 28);
-        g.fill(x + 18, y + 218, x + 192, y + 246, resetHover ? 0xFF26364A : PANEL_LIGHT);
-        g.fill(x + 18, y + 218, x + 20, y + 246, LINE);
-        g.drawString(font, Component.literal("Сбросить по умолчанию"), x + 28, y + 228, WHITE, false);
-        g.fill(x + 306, y + 218, x + 402, y + 246, backHover ? 0xFF26364A : PANEL_LIGHT);
-        g.fill(x + 306, y + 218, x + 308, y + 246, ACCENT);
-        g.drawString(font, Component.literal("Назад"), x + 339, y + 228, WHITE, false);
+        boolean resetHover = inside(mx, my, x + 18, y + 254, 174, 28);
+        boolean backHover = inside(mx, my, x + 306, y + 254, 96, 28);
+        g.fill(x + 18, y + 254, x + 192, y + 282, resetHover ? 0xFF26364A : PANEL_LIGHT);
+        g.fill(x + 18, y + 254, x + 20, y + 282, LINE);
+        g.drawString(font, Component.literal("Сбросить по умолчанию"), x + 28, y + 264, WHITE, false);
+        g.fill(x + 306, y + 254, x + 402, y + 282, backHover ? 0xFF26364A : PANEL_LIGHT);
+        g.fill(x + 306, y + 254, x + 308, y + 282, ACCENT);
+        g.drawString(font, Component.literal("Назад"), x + 339, y + 264, WHITE, false);
     }
 
     @Override
@@ -119,8 +121,8 @@ public class OreVisionKeybindScreen extends Screen {
         if (button != 0) return super.mouseClicked(mouseX, mouseY, button);
         int x = panelX();
         int y = panelY();
-        for (int i = 0; i < 3; i++) {
-            int rowY = y + 82 + i * 39;
+        for (int i = 0; i < 4; i++) {
+            int rowY = y + 78 + i * 36;
             if (inside(mouseX, mouseY, x + 258, rowY + 5, 22, 22)) {
                 resetBinding(mappings()[i]);
                 return true;
@@ -130,11 +132,11 @@ public class OreVisionKeybindScreen extends Screen {
                 return true;
             }
         }
-        if (inside(mouseX, mouseY, x + 18, y + 218, 174, 28)) {
+        if (inside(mouseX, mouseY, x + 18, y + 254, 174, 28)) {
             restoreDefaults();
             return true;
         }
-        if (inside(mouseX, mouseY, x + 306, y + 218, 96, 28)) {
+        if (inside(mouseX, mouseY, x + 306, y + 254, 96, 28)) {
             onClose();
             return true;
         }
