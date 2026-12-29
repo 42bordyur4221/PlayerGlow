@@ -7,7 +7,7 @@ group = 'com.orevision'
 version = '1.0.0'
 
 base {
-    archivesName = 'OreVision'
+    archivesName = 'PROVision'
 }
 
 java {
