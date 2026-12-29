@@ -28,7 +28,7 @@ public class OreVisionEspScreen extends Screen {
     protected void init() { clearWidgets(); }
 
     private int px() { return Math.max(8, width / 2 - 210); }
-    private int py() { return Math.max(8, height / 2 - 132); }
+    private int py() { return Math.max(8, height / 2 - 165); }
     private boolean inside(double mx, double my, int x, int y, int w, int h) {
         return mx >= x && mx <= x + w && my >= y && my <= y + h;
     }
@@ -91,9 +91,9 @@ public class OreVisionEspScreen extends Screen {
         g.fill(0, 0, width, height, 0x66050A12);
         g.fill(0, 0, width, height, 0x66050A12);
         int x = px(), y = py();
-        g.fill(x + 4, y + 5, x + 424, y + 269, 0x55000000);
-        g.fill(x, y, x + 420, y + 264, 0xC9161822);
-        OreVisionGlass.panel(g, x, y, 420, 264, 18, 0x261D2030);
+        g.fill(x + 4, y + 5, x + 424, y + 335, 0x55000000);
+        g.fill(x, y, x + 420, y + 330, 0xC9161822);
+        OreVisionGlass.panel(g, x, y, 420, 330, 20, 0xD9161822);
         OreVisionGlass.accent(g, x, y, 420);
         g.fill(x, y, x + 420, y + 2, 0x889B8CFF);
         g.drawString(font, Component.literal("OreVision  /  ESP"), x + 16, y + 12, WHITE, false);
@@ -108,13 +108,16 @@ public class OreVisionEspScreen extends Screen {
         colorControl(g, left, top + 99, 188, "Цвет игроков", OreVisionConfig.playerEspColor, mx, my);
         toggle(g, left, top + 125, 188, "Показывать наблюдателей", OreVisionConfig.spectatorsEspEnabled, mx, my);
         colorControl(g, left, top + 151, 188, "Цвет наблюдателей", OreVisionConfig.spectatorEspColor, mx, my);
+        toggle(g, left, top + 177, 188, "Показывать режим игры", OreVisionConfig.espShowGameMode, mx, my);
+        colorControl(g, left, top + 203, 188, "Цвет выживания", OreVisionConfig.survivalEspColor, mx, my);
+        colorControl(g, left, top + 229, 188, "Цвет креатива", OreVisionConfig.creativeEspColor, mx, my);
 
         g.drawString(font, Component.literal("КАТЕГОРИИ МОБОВ"), right, top, ACCENT, false);
         mobCategory(g, right, top + 13, 188, "Мирные", OreVisionConfig.passiveMobsEspEnabled, OreVisionConfig.passiveMobsEspColor, mx, my);
         mobCategory(g, right, top + 57, 188, "Нейтральные", OreVisionConfig.neutralMobsEspEnabled, OreVisionConfig.neutralMobsEspColor, mx, my);
         mobCategory(g, right, top + 101, 188, "Враждебные", OreVisionConfig.hostileMobsEspEnabled, OreVisionConfig.hostileMobsEspColor, mx, my);
 
-        control(g, x + 306, y + 230, 96, 23, "← Назад", mx, my, false, ACCENT);
+        control(g, x + 306, y + 296, 96, 23, "← Назад", mx, my, false, ACCENT);
     }
 
     private int nextColor(int color) {
@@ -131,7 +134,7 @@ public class OreVisionEspScreen extends Screen {
     public boolean mouseClicked(double mx, double my, int button) {
         if (button != 0) return super.mouseClicked(mx, my, button);
         int x = px(), y = py(), left = x + 16, right = x + 216, top = y + 53;
-        if (inside(mx, my, x + 306, y + 230, 96, 23)) { if (minecraft != null) minecraft.setScreen(parent); return true; }
+        if (inside(mx, my, x + 306, y + 296, 96, 23)) { if (minecraft != null) minecraft.setScreen(parent); return true; }
         if (inside(mx, my, left, top + 13, 188, 30)) {
             draggingRange = true;
             setRangeFromMouse(mx);
@@ -142,6 +145,9 @@ public class OreVisionEspScreen extends Screen {
         else if (inside(mx, my, left, top + 99, 188, 22)) OreVisionConfig.playerEspColor = nextColor(OreVisionConfig.playerEspColor);
         else if (inside(mx, my, left, top + 125, 188, 22)) OreVisionConfig.spectatorsEspEnabled = !OreVisionConfig.spectatorsEspEnabled;
         else if (inside(mx, my, left, top + 151, 188, 22)) OreVisionConfig.spectatorEspColor = nextColor(OreVisionConfig.spectatorEspColor);
+        else if (inside(mx, my, left, top + 177, 188, 22)) OreVisionConfig.espShowGameMode = !OreVisionConfig.espShowGameMode;
+        else if (inside(mx, my, left, top + 203, 188, 22)) OreVisionConfig.survivalEspColor = nextColor(OreVisionConfig.survivalEspColor);
+        else if (inside(mx, my, left, top + 229, 188, 22)) OreVisionConfig.creativeEspColor = nextColor(OreVisionConfig.creativeEspColor);
         else if (inside(mx, my, right, top + 13, 188, 34)) {
             if (inside(mx, my, right + 156, top + 20, 22, 20)) OreVisionConfig.passiveMobsEspColor = nextColor(OreVisionConfig.passiveMobsEspColor);
             else OreVisionConfig.passiveMobsEspEnabled = !OreVisionConfig.passiveMobsEspEnabled;
