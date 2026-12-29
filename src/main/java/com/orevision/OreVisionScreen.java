@@ -38,7 +38,7 @@ public class OreVisionScreen extends Screen {
     private boolean searchFocused;
     private String draggingSpeedModule = null;
     private final Map<String, Float> hoverAnimations = new HashMap<>();
-    private final Map<String, Float> clickAnimations = new HashMap<>();
+    private final Map<String, Long> clickAnimations = new HashMap<>();
     private int introTicks;
     private boolean settingsOpen;
 
@@ -137,7 +137,7 @@ public class OreVisionScreen extends Screen {
         int h = moduleHeight(module);
         boolean hover = inside(mouseX, mouseY, x, y, w, h);
         boolean enabled = module.isEnabled();
-        float press = clickAnimations.getOrDefault(module.id(), 0.0f);
+        float press = clickAmount(module.id());
         float scale = 1.0f - press * 0.055f;
         g.pose().pushPose();
         g.pose().translate(x + w / 2.0, y + h / 2.0, 0);
@@ -145,12 +145,12 @@ public class OreVisionScreen extends Screen {
         g.pose().translate(-(x + w / 2.0), -(y + h / 2.0), 0);
         float hoverValue = hoverAnimations.getOrDefault(module.id(), 0.0f);
         float targetHover = OreVisionConfig.menuAnimationsEnabled && hover ? 1.0f : 0.0f;
-        hoverValue += (targetHover - hoverValue) * 0.28f;
+        hoverValue += (targetHover - hoverValue) * 0.18f;
         if (Math.abs(targetHover - hoverValue) < 0.01f) hoverValue = targetHover;
         hoverAnimations.put(module.id(), hoverValue);
         int baseTint = enabled ? 0xD932303C : 0xB9232530;
         int hoverTint = enabled ? 0xE0444058 : 0xD0333542;
-        float clickValue = clickAnimations.getOrDefault(module.id(), 0.0f);
+        float clickValue = press;
         int cardTint = mixColor(baseTint, hoverTint, hoverValue);
         cardTint = mixColor(cardTint, 0xFFB9ACFF, clickValue * 0.30f);
         rounded(g, x, y, w, h, 13, cardTint);
@@ -217,16 +217,25 @@ public class OreVisionScreen extends Screen {
     public void tick() {
         super.tick();
         if (introTicks < 12) introTicks++;
-        if (OreVisionConfig.menuAnimationsEnabled) {
-            clickAnimations.replaceAll((key, value) -> Math.max(0.0f, value - 0.16f));
-            clickAnimations.entrySet().removeIf(entry -> entry.getValue() <= 0.01f);
-        } else {
+        if (!OreVisionConfig.menuAnimationsEnabled) {
             clickAnimations.clear();
+        } else {
+            long now = System.nanoTime();
+            clickAnimations.entrySet().removeIf(entry -> now - entry.getValue() >= 240_000_000L);
         }
     }
 
+    private float clickAmount(String key) {
+        if (!OreVisionConfig.menuAnimationsEnabled) return 0.0f;
+        Long started = clickAnimations.get(key);
+        if (started == null) return 0.0f;
+        float progress = Math.min(1.0f, (System.nanoTime() - started) / 240_000_000.0f);
+        float remaining = 1.0f - progress;
+        return remaining * remaining * remaining;
+    }
+
     private void playClick(String key) {
-        if (OreVisionConfig.menuAnimationsEnabled) clickAnimations.put(key, 1.0f);
+        if (OreVisionConfig.menuAnimationsEnabled) clickAnimations.put(key, System.nanoTime());
     }
 
     private static int mixColor(int from, int to, float amount) {
@@ -342,7 +351,7 @@ public class OreVisionScreen extends Screen {
 
     private void drawBottomButton(GuiGraphics g, int x, int y, int w, String label, int mx, int my) {
         boolean hover = inside(mx, my, x, y, w, 20);
-        float pressed = clickAnimations.getOrDefault("button:" + label, 0.0f);
+        float pressed = clickAmount("button:" + label);
         float scale = 1.0f - pressed * 0.10f;
         g.pose().pushPose();
         g.pose().translate(x + w / 2.0, y + 10.0, 0);
@@ -375,7 +384,7 @@ public class OreVisionScreen extends Screen {
     private void drawSettingsButton(GuiGraphics g, int x, int y, int w, int h, String label,
                                     String key, int mouseX, int mouseY) {
         boolean hover = inside(mouseX, mouseY, x, y, w, h);
-        float pressed = clickAnimations.getOrDefault(key, 0.0f);
+        float pressed = clickAmount(key);
         float scale = 1.0f - pressed * 0.10f;
         g.pose().pushPose();
         g.pose().translate(x + w / 2.0, y + h / 2.0, 0);
