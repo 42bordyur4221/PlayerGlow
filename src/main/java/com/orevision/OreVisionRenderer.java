@@ -14,6 +14,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -91,7 +92,8 @@ public final class OreVisionRenderer {
                 }
                 double distance = mc.player.distanceTo(target);
                 if (distance > OreVisionConfig.espRange) continue;
-                int color = spectator ? OreVisionConfig.spectatorEspColor : OreVisionConfig.playerEspColor;
+                GameType gameMode = getPlayerGameMode(mc, target);
+                int color = gameModeColor(gameMode);
                 LevelRenderer.renderLineBox(pose, lines, target.getBoundingBox().inflate(0.04),
                     red(color), green(color), blue(color), 1.0F);
                 labelTargets.add(new LabelTarget(target, color));
@@ -136,12 +138,32 @@ public final class OreVisionRenderer {
         pose.popPose();
     }
 
+    private static GameType getPlayerGameMode(Minecraft mc, Player player) {
+        if (player.isSpectator()) return GameType.SPECTATOR;
+        if (mc.getConnection() == null) return GameType.SURVIVAL;
+        var info = mc.getConnection().getPlayerInfo(player.getUUID());
+        return info == null || info.getGameMode() == null ? GameType.SURVIVAL : info.getGameMode();
+    }
+
+    private static int gameModeColor(GameType mode) {
+        if (mode == GameType.CREATIVE) return OreVisionConfig.creativeEspColor;
+        if (mode == GameType.SPECTATOR) return OreVisionConfig.spectatorEspColor;
+        return OreVisionConfig.survivalEspColor;
+    }
+
     private static void renderEspLabel(Minecraft mc, PoseStack pose, MultiBufferSource buffers,
                                        LivingEntity target, Vec3 camera, float partialTick, double distance, int color) {
         if (!OreVisionConfig.espShowNames && !OreVisionConfig.espShowDistance) return;
 
         StringBuilder label = new StringBuilder();
         if (OreVisionConfig.espShowNames) label.append(target.getName().getString());
+        if (target instanceof Player player && OreVisionConfig.espShowGameMode) {
+            GameType mode = getPlayerGameMode(mc, player);
+            String modeName = mode == GameType.CREATIVE ? "Креатив"
+                : mode == GameType.SPECTATOR ? "Спектатор" : "Выживание";
+            if (!label.isEmpty()) label.append(" §7• ");
+            label.append(modeName);
+        }
         if (OreVisionConfig.espShowDistance) {
             if (!label.isEmpty()) label.append(" §7• ");
             label.append(String.format(Locale.ROOT, "%.0fm", distance));
