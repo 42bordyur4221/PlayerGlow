@@ -31,7 +31,7 @@ public class OreVisionScreen extends Screen {
     };
 
     private final int[] scroll = new int[5];
-    private final boolean[] expanded = new boolean[7];
+    private final boolean[] expanded = new boolean[8];
     private String search = "";
     private boolean searchFocused;
 
@@ -136,6 +136,8 @@ public class OreVisionScreen extends Screen {
             case "tracers" -> 3;
             case "coordinates_hud" -> 4;
             case "armor_hud" -> 5;
+            case "potion_hud" -> 6;
+            case "freecam" -> 7;
             default -> 6;
         };
         return expanded[index] ? 86 : 34;
@@ -181,7 +183,10 @@ public class OreVisionScreen extends Screen {
             g.drawString(font, Component.literal(desc), x + 10, y + 37, MUTED, false);
             g.drawString(font, Component.literal(enabled ? "Включён" : "Выключен"),
                 x + 10, y + 51, enabled ? ACCENT : MUTED, false);
-            if (hasSettings(module)) {
+            if (module.id().equals("freecam")) {
+                String speed = String.format(Locale.ROOT, "Скорость: %.2f  •  нажми для изменения", OreVisionConfig.freecamSpeed);
+                g.drawString(font, Component.literal(speed), x + 10, y + 68, ACCENT, false);
+            } else if (hasSettings(module)) {
                 String action = "НАСТРОИТЬ  →";
                 g.drawString(font, Component.literal(action), x + 10, y + 68, ACCENT, false);
             } else {
@@ -193,7 +198,7 @@ public class OreVisionScreen extends Screen {
 
     private boolean hasSettings(OreVisionModule module) {
         return module.id().equals("xray") || module.id().equals("player_esp")
-            || module.id().equals("mob_esp") || module.id().endsWith("_hud");
+            || module.id().equals("mob_esp") || module.id().endsWith("_hud") || module.id().equals("freecam");
     }
 
     @Override
@@ -327,7 +332,11 @@ public class OreVisionScreen extends Screen {
             for (OreVisionModule module : modulesFor(c)) {
                 int h = moduleHeight(module);
                 if (inside(mouseX, mouseY, x + 7, cy, w - 14, h)) {
-                    if (h > 34 && mouseY >= cy + 62 && hasSettings(module)) {
+                    if (module.id().equals("freecam") && h > 34 && mouseY >= cy + 62) {
+                        OreVisionConfig.freecamSpeed = OreVisionConfig.clampFreecamSpeed(
+                            OreVisionConfig.freecamSpeed >= 3.0 ? 0.25 : OreVisionConfig.freecamSpeed + 0.25);
+                        OreVisionConfig.save();
+                    } else if (h > 34 && mouseY >= cy + 62 && hasSettings(module)) {
                         openSettings(module);
                     } else if (mouseX >= x + w - 48 && mouseY < cy + 28) {
                         module.toggle();
