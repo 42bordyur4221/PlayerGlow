@@ -78,23 +78,16 @@ public final class OreVisionGlass {
 
     public static void panel(GuiGraphics g, int x, int y, int w, int h, int radius, int tint) {
         int r = Math.max(0, Math.min(radius, Math.min(w / 2, h / 2)));
-        // Shadow follows the same rounded silhouette; no square shadow corners.
-        rounded(g, x + 3, y + 5, w, h, r, 0x44000000);
+        // One cached rounded surface and one restrained reflection: avoid layered overdraw.
         rounded(g, x, y, w, h, r, tint);
-        // All reflections are rounded and clipped visually to the panel silhouette.
-        rounded(g, x + r, y, Math.max(0, w - 2 * r), 1, 1, 0x55FFFFFF);
-        rounded(g, x + 1, y + r, 1, Math.max(0, h - 2 * r), 1, 0x22FFFFFF);
-        rounded(g, x + 3, y + 2, Math.max(0, w - 6), 1, 1, 0x18FFFFFF);
-        rounded(g, x + 8, y + h - 2, Math.max(0, w - 16), 1, 1, 0x18000000);
+        if (w > 2 * r + 2) g.fill(x + r, y, x + w - r, y + 1, 0x30FFFFFF);
     }
 
     public static void card(GuiGraphics g, int x, int y, int w, int h, int tint, boolean highlighted) {
         int r = Math.min(14, h / 2);
         rounded(g, x, y, w, h, r, tint);
-        rounded(g, x + 1, y + 1, Math.max(0, w - 2), Math.max(0, h - 2),
-            Math.max(0, r - 1), 0x08FFFFFF);
-        rounded(g, x + r, y, Math.max(0, w - 2 * r), 1, 1,
-            highlighted ? 0x66C8BEFF : 0x33FFFFFF);
+        if (w > 2 * r + 2) g.fill(x + r, y, x + w - r, y + 1,
+            highlighted ? 0x66C8BEFF : 0x22FFFFFF);
 
     }
 
