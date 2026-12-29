@@ -56,11 +56,19 @@ public final class OreVisionHudRenderer {
         var area = mc.player.getBoundingBox().inflate(OreVisionConfig.espRange);
 
         for (var target : mc.level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, area,
-                entity -> entity.isAlive() && entity != mc.player
+                entity -> entity != mc.player
+                        && (entity instanceof net.minecraft.world.entity.player.Player p && p.isSpectator()
+                            ? OreVisionConfig.spectatorsEspEnabled
+                            : entity.isAlive())
                         && mc.player.distanceTo(entity) <= OreVisionConfig.espRange)) {
             int color;
-            if (target instanceof net.minecraft.world.entity.player.Player) {
-                color = OreVisionConfig.playerEspColor;
+            if (target instanceof net.minecraft.world.entity.player.Player playerTarget) {
+                if (playerTarget.isSpectator()) {
+                    if (!OreVisionConfig.spectatorsEspEnabled) continue;
+                    color = OreVisionConfig.spectatorEspColor;
+                } else {
+                    color = OreVisionConfig.playerEspColor;
+                }
             } else if (target instanceof net.minecraft.world.entity.monster.Enemy) {
                 color = OreVisionConfig.hostileMobsEspColor;
             } else if (target instanceof net.minecraft.world.entity.NeutralMob) {
