@@ -18,13 +18,14 @@ import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.Properties;
 
 /** Persistent block-colour atlas shared by the minimap and world map. */
 public final class OreVisionWorldMap {
     private static final Map<Long, int[]> EXPLORED = new HashMap<>();
-    private static final int[] UNKNOWN = new int[256];
     private static String worldKey = "";
     private static long lastSave;
     private OreVisionWorldMap() {}
@@ -98,12 +99,14 @@ public final class OreVisionWorldMap {
         if (found) {
             long packed = ChunkPos.asLong(selectedX, selectedZ);
             int[] pixels = new int[256];
+            int[] heights = new int[256];
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-            for (int lx = 0; lx < 16; lx++) {
-                for (int lz = 0; lz < 16; lz++) {
+            for (int lz = 0; lz < 16; lz++) {
+                for (int lx = 0; lx < 16; lx++) {
                     int wx = selectedX * 16 + lx;
                     int wz = selectedZ * 16 + lz;
                     int surface = mc.level.getHeight(Heightmap.Types.WORLD_SURFACE, wx, wz);
+                    heights[lz * 16 + lx] = surface;
                     pos.set(wx, Math.max(mc.level.getMinBuildHeight(), surface - 1), wz);
                     BlockState state = mc.level.getBlockState(pos);
                     int color = state.getMapColor(mc.level, pos).col;
@@ -111,9 +114,32 @@ public final class OreVisionWorldMap {
                     pixels[lz * 16 + lx] = 0xFF000000 | (color & 0xFFFFFF);
                 }
             }
+
+            // Directional hill shading makes slopes, ridges and valleys readable
+            // while retaining the actual map colour of every surface block.
+            for (int lz = 0; lz < 16; lz++) {
+                for (int lx = 0; lx < 16; lx++) {
+                    int west = heights[lz * 16 + Math.max(0, lx - 1)];
+                    int east = heights[lz * 16 + Math.min(15, lx + 1)];
+                    int north = heights[Math.max(0, lz - 1) * 16 + lx];
+                    int south = heights[Math.min(15, lz + 1) * 16 + lx];
+                    double shade = 1.0 + ((west - east) + (north - south) * 0.7) * 0.022;
+                    shade = Math.max(0.72, Math.min(1.28, shade));
+                    int index = lz * 16 + lx;
+                    pixels[index] = shadeColor(pixels[index], shade);
+                }
+            }
             EXPLORED.put(packed, pixels);
             if (System.currentTimeMillis() - lastSave > 30000) save();
         }
+    }
+
+
+    private static int shadeColor(int argb, double shade) {
+        int r = Math.min(255, (int)(((argb >>> 16) & 255) * shade));
+        int g = Math.min(255, (int)(((argb >>> 8) & 255) * shade));
+        int b = Math.min(255, (int)((argb & 255) * shade));
+        return (argb & 0xFF000000) | (r << 16) | (g << 8) | b;
     }
 
     public static int colorAt(int blockX, int blockZ) {
@@ -156,61 +182,47 @@ public final class OreVisionWorldMap {
         private double offsetX, offsetZ;
         private boolean dragging;
         private double lastMouseX, lastMouseY;
-        private DynamicTexture terrainTexture;
-        private ResourceLocation terrainTextureLocation;
-        private int textureWidth, textureHeight;
-        private int cachedPlayerX = Integer.MIN_VALUE, cachedPlayerZ = Integer.MIN_VALUE;
-        private double cachedZoom = Double.NaN, cachedOffsetX = Double.NaN, cachedOffsetZ = Double.NaN;
+        private final Map<Long, DynamicTexture> chunkTextures = new HashMap<>();
+        private final Map<Long, ResourceLocation> chunkTextureLocations = new HashMap<>();
+        private final Set<Long> dirtyChunkTextures = new HashSet<>();
 
-        private void invalidateTerrainTexture() {
-            cachedPlayerX = Integer.MIN_VALUE;
-        }
-
-        private void rebuildTerrainTexture(int playerX, int playerZ, int mapWidth, int mapHeight,
-                                           double centerX, double centerY) {
-            if (mapWidth <= 0 || mapHeight <= 0) return;
-            if (terrainTexture != null && (textureWidth != mapWidth || textureHeight != mapHeight)) {
-                Minecraft.getInstance().getTextureManager().release(terrainTextureLocation);
-                terrainTexture = null;
-                terrainTextureLocation = null;
-            }
-            if (terrainTexture == null) {
-                textureWidth = mapWidth;
-                textureHeight = mapHeight;
-                NativeImage image = new NativeImage(NativeImage.Format.RGBA, textureWidth, textureHeight, false);
-                terrainTexture = new DynamicTexture(image);
-                terrainTexture.setFilter(false, false);
-                terrainTextureLocation = Minecraft.getInstance().getTextureManager()
-                    .register("orevision_world_map", terrainTexture);
-            }
-
-            NativeImage image = terrainTexture.getPixels();
-            for (int py = 0; py < mapHeight; py++) {
-                int worldZ = playerZ + (int)Math.floor((py + 42.0 - centerY) / zoom);
-                for (int px = 0; px < mapWidth; px++) {
-                    int worldX = playerX + (int)Math.floor((px - centerX) / zoom);
-                    int argb = colorAt(worldX, worldZ);
-                    // NativeImage RGBA storage uses ABGR-packed integers.
-                    int abgr = (argb & 0xFF00FF00)
-                        | ((argb & 0x00FF0000) >>> 16)
-                        | ((argb & 0x000000FF) << 16);
-                    image.setPixelRGBA(px, py, abgr);
+        private void drawChunkTexture(GuiGraphics g, long packed, int[] pixels,
+                                      int screenX, int screenY, int drawSize) {
+            Minecraft mc = Minecraft.getInstance();
+            DynamicTexture texture = chunkTextures.get(packed);
+            ResourceLocation location = chunkTextureLocations.get(packed);
+            if (texture == null || dirtyChunkTextures.remove(packed)) {
+                if (texture != null && location != null) mc.getTextureManager().release(location);
+                NativeImage image = new NativeImage(NativeImage.Format.RGBA, 16, 16, false);
+                for (int z = 0; z < 16; z++) {
+                    for (int x = 0; x < 16; x++) {
+                        int argb = pixels[z * 16 + x];
+                        // NativeImage RGBA storage uses ABGR-packed integers.
+                        int abgr = (argb & 0xFF00FF00)
+                            | ((argb & 0x00FF0000) >>> 16)
+                            | ((argb & 0x000000FF) << 16);
+                        image.setPixelRGBA(x, z, abgr);
+                    }
                 }
+                texture = new DynamicTexture(image);
+                texture.setFilter(false, false);
+                location = mc.getTextureManager().register(
+                    "orevision/map_chunk_" + Long.toUnsignedString(packed, 16), texture);
+                chunkTextures.put(packed, texture);
+                chunkTextureLocations.put(packed, location);
             }
-            terrainTexture.upload();
-            cachedPlayerX = playerX;
-            cachedPlayerZ = playerZ;
-            cachedZoom = zoom;
-            cachedOffsetX = offsetX;
-            cachedOffsetZ = offsetZ;
+            g.blit(location, screenX, screenY, drawSize, drawSize,
+                0.0F, 0.0F, 16, 16, 16, 16);
         }
 
-        private boolean terrainTextureNeedsUpdate(int playerX, int playerZ, int mapWidth, int mapHeight) {
-            return terrainTexture == null || textureWidth != mapWidth || textureHeight != mapHeight
-                || cachedPlayerX != playerX || cachedPlayerZ != playerZ
-                || Double.compare(cachedZoom, zoom) != 0
-                || Double.compare(cachedOffsetX, offsetX) != 0
-                || Double.compare(cachedOffsetZ, offsetZ) != 0;
+        private void releaseChunkTextures() {
+            if (minecraft == null) return;
+            for (ResourceLocation location : chunkTextureLocations.values()) {
+                minecraft.getTextureManager().release(location);
+            }
+            chunkTextureLocations.clear();
+            chunkTextures.clear();
+            dirtyChunkTextures.clear();
         }
 
         protected OreVisionMapScreen() { super(Component.literal("OreVision World Map")); }
@@ -233,14 +245,33 @@ public final class OreVisionWorldMap {
                 double centerX = width / 2.0 + offsetX;
                 double centerY = (42.0 + height - 36.0) / 2.0 + offsetZ;
 
-                int mapHeight = Math.max(1, height - 78);
-                if (terrainTextureNeedsUpdate(playerX, playerZ, width, mapHeight)) {
-                    rebuildTerrainTexture(playerX, playerZ, width, mapHeight, centerX, centerY);
+                int minWorldX = playerX + (int)Math.floor((0.0 - centerX) / zoom);
+                int maxWorldX = playerX + (int)Math.ceil((width - centerX) / zoom);
+                int minWorldZ = playerZ + (int)Math.floor((42.0 - centerY) / zoom);
+                int maxWorldZ = playerZ + (int)Math.ceil((height - 36.0 - centerY) / zoom);
+                int minChunkX = Math.floorDiv(minWorldX, 16) - 1;
+                int maxChunkX = Math.floorDiv(maxWorldX, 16) + 1;
+                int minChunkZ = Math.floorDiv(minWorldZ, 16) - 1;
+                int maxChunkZ = Math.floorDiv(maxWorldZ, 16) + 1;
+
+                // Xaero-like tile rendering: each explored chunk is a tiny 16x16
+                // nearest-filter texture. Only visible chunks are drawn; no full-screen
+                // pixel loop or thousands of per-block GUI rectangles are needed.
+                g.enableScissor(0, 42, width, height - 36);
+                for (int cz = minChunkZ; cz <= maxChunkZ; cz++) {
+                    for (int cx = minChunkX; cx <= maxChunkX; cx++) {
+                        long packed = ChunkPos.asLong(cx, cz);
+                        int[] pixels = EXPLORED.get(packed);
+                        if (pixels == null) continue;
+                        int blockX = cx * 16;
+                        int blockZ = cz * 16;
+                        int left = (int)Math.floor(centerX + (blockX - playerX) * zoom);
+                        int top = (int)Math.floor(centerY + (blockZ - playerZ) * zoom);
+                        int size = Math.max(1, (int)Math.ceil(16.0 * zoom));
+                        drawChunkTexture(g, packed, pixels, left, top, size);
+                    }
                 }
-                if (terrainTextureLocation != null) {
-                    g.blit(terrainTextureLocation, 0, 42, width, mapHeight,
-                        0.0F, 0.0F, width, mapHeight, width, mapHeight);
-                }
+                g.disableScissor();
 
                 int markerX = (int)centerX;
                 int markerY = (int)centerY;
@@ -270,7 +301,6 @@ public final class OreVisionWorldMap {
             if (dragging) {
                 offsetX += x - lastMouseX;
                 offsetZ += y - lastMouseY;
-                invalidateTerrainTexture();
             }
             lastMouseX = x;
             lastMouseY = y;
@@ -300,7 +330,6 @@ public final class OreVisionWorldMap {
             offsetX = nextCenterX - width / 2.0;
             offsetZ = nextCenterY - (mapTop + mapBottom) / 2.0;
             zoom = nextZoom;
-            invalidateTerrainTexture();
             return true;
         }
 
@@ -313,11 +342,7 @@ public final class OreVisionWorldMap {
         @Override
         public void onClose() {
             OreVisionWorldMap.save();
-            if (terrainTextureLocation != null && minecraft != null) {
-                minecraft.getTextureManager().release(terrainTextureLocation);
-                terrainTextureLocation = null;
-                terrainTexture = null;
-            }
+            releaseChunkTextures();
             if (minecraft != null) minecraft.setScreen(null);
         }
 
