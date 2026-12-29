@@ -21,12 +21,16 @@ public class OreVisionClient {
     public static final KeyMapping TOGGLE_ESP = new KeyMapping(
         "key.orevision.toggle_esp", InputConstants.Type.MOUSE, GLFW.GLFW_MOUSE_BUTTON_4, "key.categories.orevision"
     );
+    public static final KeyMapping TOGGLE_FREECAM = new KeyMapping(
+        "key.orevision.toggle_freecam", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, "key.categories.orevision"
+    );
 
     @SubscribeEvent
     public static void registerKeys(RegisterKeyMappingsEvent event) {
         event.register(OPEN_MENU);
         event.register(TOGGLE_XRAY);
         event.register(TOGGLE_ESP);
+        event.register(TOGGLE_FREECAM);
         OreVisionModuleManager.registerDefaults();
     }
 
@@ -35,6 +39,7 @@ public class OreVisionClient {
         @SubscribeEvent
         public static void onClientTick(ClientTickEvent.Post event) {
             Minecraft mc = Minecraft.getInstance();
+            OreVisionFreeCam.tick(mc);
             while (OPEN_MENU.consumeClick()) {
                 if (mc.player != null) mc.setScreen(new OreVisionScreen(mc.screen));
             }
@@ -44,6 +49,9 @@ public class OreVisionClient {
             }
             while (TOGGLE_ESP.consumeClick()) {
                 OreVisionModuleManager.toggle("player_esp");
+            }
+            while (TOGGLE_FREECAM.consumeClick()) {
+                OreVisionModuleManager.toggle("freecam");
             }
         }
     }
