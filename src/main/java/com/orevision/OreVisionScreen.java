@@ -363,8 +363,6 @@ public class OreVisionScreen extends Screen {
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
-    @Override
-
     private void updateSpeedFromMouse(String moduleId, double mouseX, int cardX, int cardW) {
         int sliderX = cardX + 17;
         int sliderW = cardW - 34;
