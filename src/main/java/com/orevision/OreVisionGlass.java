@@ -6,6 +6,35 @@ import net.minecraft.client.gui.GuiGraphics;
 public final class OreVisionGlass {
     private OreVisionGlass() {}
 
+    private static final class CornerMask {
+        private static final java.util.Map<Integer, CornerMask> CACHE = new java.util.HashMap<>();
+        final int[] inset;
+        final int[] coverage;
+
+        private CornerMask(int radius) {
+            inset = new int[radius];
+            coverage = new int[radius];
+            final int samples = 16;
+            for (int row = 0; row < radius; row++) {
+                double sum = 0.0;
+                for (int sample = 0; sample < samples; sample++) {
+                    double py = row + (sample + 0.5) / samples;
+                    double dy = radius - py;
+                    sum += radius - Math.sqrt(Math.max(0.0, (double) radius * radius - dy * dy));
+                }
+                double average = sum / samples;
+                inset[row] = (int)Math.floor(average);
+                coverage[row] = (int)Math.round(255.0 * (1.0 - (average - inset[row])));
+            }
+        }
+
+        static CornerMask forRadius(int radius) {
+            return CACHE.computeIfAbsent(radius, CornerMask::new);
+        }
+    }
+
+
+
     /**
      * Rounded rectangle with efficient 16-step edge coverage.
      * Uses scanlines instead of issuing a fill for every corner pixel.
@@ -24,7 +53,8 @@ public final class OreVisionGlass {
 
         int baseAlpha = (color >>> 24) & 255;
         int rgb = color & 0x00FFFFFF;
-        final int samples = 16;
+        // 16x coverage is precomputed once per radius, not recalculated for every frame.
+        CornerMask mask = CornerMask.forRadius(r);
 
         for (int row = 0; row < h; row++) {
             int cornerRow = Math.min(row, h - 1 - row);
@@ -33,18 +63,8 @@ public final class OreVisionGlass {
                 continue;
             }
 
-            double insetSum = 0.0;
-            for (int sample = 0; sample < samples; sample++) {
-                double py = cornerRow + (sample + 0.5) / samples;
-                double dy = r - py;
-                insetSum += r - Math.sqrt(Math.max(0.0, (double) r * r - dy * dy));
-            }
-            double insetAverage = insetSum / samples;
-            int inset = (int) Math.floor(insetAverage);
-            double edgeCoverage = 1.0 - (insetAverage - inset);
-            int edgeAlpha = (int) Math.round(baseAlpha * edgeCoverage);
-
-            // Antialiased outermost pixels, followed by one non-overlapping solid span.
+            int inset = mask.inset[cornerRow];
+            int edgeAlpha = (baseAlpha * mask.coverage[cornerRow] + 127) / 255;
             if (edgeAlpha > 0 && inset < r) {
                 int edgeColor = (edgeAlpha << 24) | rgb;
                 g.fill(x + inset, y + row, x + inset + 1, y + row + 1, edgeColor);
@@ -52,9 +72,7 @@ public final class OreVisionGlass {
             }
             int innerLeft = x + inset + 1;
             int innerRight = x + w - inset - 1;
-            if (innerRight > innerLeft) {
-                g.fill(innerLeft, y + row, innerRight, y + row + 1, color);
-            }
+            if (innerRight > innerLeft) g.fill(innerLeft, y + row, innerRight, y + row + 1, color);
         }
     }
 
@@ -77,7 +95,7 @@ public final class OreVisionGlass {
             Math.max(0, r - 1), 0x08FFFFFF);
         rounded(g, x + r, y, Math.max(0, w - 2 * r), 1, 1,
             highlighted ? 0x66C8BEFF : 0x33FFFFFF);
-        if (highlighted) rounded(g, x, y + 3, 2, Math.max(0, h - 6), 1, 0xAA9B8CFF);
+
     }
 
     public static void button(GuiGraphics g, int x, int y, int w, int h, boolean hover, int accent) {
