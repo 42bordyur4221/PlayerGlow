@@ -10,47 +10,50 @@ public final class OreVisionGlass {
      * Rounded rectangle with efficient 16-step edge coverage.
      * Uses scanlines instead of issuing a fill for every corner pixel.
      */
+    /**
+     * Rounded rectangle with 16x vertical subpixel coverage on corner edges.
+     * Each scanline is drawn exactly once to avoid alpha overdraw and banding.
+     */
     public static void rounded(GuiGraphics g, int x, int y, int w, int h, int radius, int color) {
         if (w <= 0 || h <= 0) return;
         int r = Math.max(0, Math.min(radius, Math.min(w / 2, h / 2)));
-        if (r == 0) { g.fill(x, y, x + w, y + h, color); return; }
-
-        int alpha = (color >>> 24) & 255;
-        int rgb = color & 0x00FFFFFF;
-        if (alpha == 255) {
-            g.fill(x + r, y, x + w - r, y + h, color);
-            g.fill(x, y + r, x + w, y + h - r, color);
-        } else {
-            g.fill(x + r, y, x + w - r, y + h, color);
-            g.fill(x, y + r, x + w, y + h - r, color);
+        if (r == 0) {
+            g.fill(x, y, x + w, y + h, color);
+            return;
         }
 
-        final int quality = 16;
-        for (int row = 0; row < r; row++) {
-            int covered = 0;
+        int baseAlpha = (color >>> 24) & 255;
+        int rgb = color & 0x00FFFFFF;
+        final int samples = 16;
+
+        for (int row = 0; row < h; row++) {
+            int cornerRow = Math.min(row, h - 1 - row);
+            if (cornerRow >= r) {
+                g.fill(x, y + row, x + w, y + row + 1, color);
+                continue;
+            }
+
             double insetSum = 0.0;
-            for (int sample = 0; sample < quality; sample++) {
-                double py = row + (sample + 0.5) / quality;
+            for (int sample = 0; sample < samples; sample++) {
+                double py = cornerRow + (sample + 0.5) / samples;
                 double dy = r - py;
-                double dx = r - Math.sqrt(Math.max(0.0, (double) r * r - dy * dy));
-                insetSum += dx;
-                covered++;
+                insetSum += r - Math.sqrt(Math.max(0.0, (double) r * r - dy * dy));
             }
-            int inset = (int)Math.floor(insetSum / covered);
-            double fraction = insetSum / covered - inset;
-            int edgeAlpha = (int)Math.round(alpha * (1.0 - fraction));
-            int yyTop = y + row;
-            int yyBottom = y + h - 1 - row;
+            double insetAverage = insetSum / samples;
+            int inset = (int) Math.floor(insetAverage);
+            double edgeCoverage = 1.0 - (insetAverage - inset);
+            int edgeAlpha = (int) Math.round(baseAlpha * edgeCoverage);
+
+            // Antialiased outermost pixels, followed by one non-overlapping solid span.
             if (edgeAlpha > 0 && inset < r) {
-                int edge = (edgeAlpha << 24) | rgb;
-                g.fill(x + inset, yyTop, x + inset + 1, yyTop + 1, edge);
-                g.fill(x + w - inset - 1, yyTop, x + w - inset, yyTop + 1, edge);
-                g.fill(x + inset, yyBottom, x + inset + 1, yyBottom + 1, edge);
-                g.fill(x + w - inset - 1, yyBottom, x + w - inset, yyBottom + 1, edge);
+                int edgeColor = (edgeAlpha << 24) | rgb;
+                g.fill(x + inset, y + row, x + inset + 1, y + row + 1, edgeColor);
+                g.fill(x + w - inset - 1, y + row, x + w - inset, y + row + 1, edgeColor);
             }
-            if (inset > 0) {
-                g.fill(x + inset, yyTop, x + w - inset, yyTop + 1, color);
-                g.fill(x + inset, yyBottom, x + w - inset, yyBottom + 1, color);
+            int innerLeft = x + inset + 1;
+            int innerRight = x + w - inset - 1;
+            if (innerRight > innerLeft) {
+                g.fill(innerLeft, y + row, innerRight, y + row + 1, color);
             }
         }
     }
@@ -66,10 +69,11 @@ public final class OreVisionGlass {
     }
 
     public static void card(GuiGraphics g, int x, int y, int w, int h, int tint, boolean highlighted) {
-        g.fill(x, y, x + w, y + h, tint);
+        rounded(g, x, y, w, h, Math.min(12, h / 2), tint);
+        rounded(g, x + 1, y + 1, Math.max(0, w - 2), Math.max(0, h - 2),
+            Math.min(11, Math.max(0, h / 2 - 1)), 0x08FFFFFF);
         g.fill(x + 8, y, x + w - 8, y + 1, highlighted ? 0x66C8BEFF : 0x33FFFFFF);
-        g.fill(x + 1, y + 1, x + 2, y + h - 1, 0x18FFFFFF);
-        if (highlighted) g.fill(x, y, x + 2, y + h, 0xAA9B8CFF);
+        if (highlighted) rounded(g, x, y, 2, h, 1, 0xAA9B8CFF);
     }
 
     public static void button(GuiGraphics g, int x, int y, int w, int h, boolean hover, int accent) {
