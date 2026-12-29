@@ -8,6 +8,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.lwjgl.glfw.GLFW;
 
 @EventBusSubscriber(modid = OreVision.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -40,6 +41,19 @@ public class OreVisionClient {
 
     @EventBusSubscriber(modid = OreVision.MOD_ID, value = Dist.CLIENT)
     public static class ClientEvents {
+        /**
+         * Apply the live mouse view angles at render time instead of waiting for the
+         * 20 TPS client tick. This prevents FreeCam look input from appearing stepped.
+         */
+        @SubscribeEvent
+        public static void onComputeCameraAngles(ViewportEvent.ComputeCameraAngles event) {
+            Minecraft mc = Minecraft.getInstance();
+            if (OreVisionFreeCam.isActive() && mc.player != null) {
+                event.setYaw(mc.player.getYRot());
+                event.setPitch(mc.player.getXRot());
+            }
+        }
+
         @SubscribeEvent
         public static void onClientTick(ClientTickEvent.Post event) {
             Minecraft mc = Minecraft.getInstance();
