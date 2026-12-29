@@ -3,9 +3,10 @@ package com.orevision;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import org.lwjgl.glfw.GLFW;
 
@@ -17,9 +18,10 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
 
-/** Explored-chunk atlas. Only chunks actually loaded around the player are recorded. */
+/** Persistent block-colour atlas shared by the minimap and world map. */
 public final class OreVisionWorldMap {
-    private static final Map<Long, Integer> EXPLORED = new HashMap<>();
+    private static final Map<Long, int[]> EXPLORED = new HashMap<>();
+    private static final int[] UNKNOWN = new int[256];
     private static String worldKey = "";
     private static long lastSave;
     private OreVisionWorldMap() {}
@@ -47,8 +49,15 @@ public final class OreVisionWorldMap {
             for (String key : properties.stringPropertyNames()) {
                 try {
                     long packed = Long.parseLong(key);
-                    int color = Integer.parseInt(properties.getProperty(key), 16);
-                    EXPLORED.put(packed, color);
+                    String value = properties.getProperty(key, "");
+                    int[] pixels = new int[256];
+                    if (value.length() == 1536) {
+                        for (int i = 0; i < 256; i++) pixels[i] = 0xFF000000 | Integer.parseInt(value.substring(i * 6, i * 6 + 6), 16);
+                    } else {
+                        int legacy = 0xFF000000 | Integer.parseInt(value, 16);
+                        java.util.Arrays.fill(pixels, legacy);
+                    }
+                    EXPLORED.put(packed, pixels);
                 } catch (NumberFormatException ignored) {}
             }
         } catch (Exception e) {
@@ -61,27 +70,53 @@ public final class OreVisionWorldMap {
         ensureWorld(mc);
         ChunkPos center = mc.player.chunkPosition();
         boolean changed = false;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int cx = center.x - 8; cx <= center.x + 8; cx++) {
             for (int cz = center.z - 8; cz <= center.z + 8; cz++) {
                 if (!mc.level.hasChunk(cx, cz)) continue;
                 long packed = ChunkPos.asLong(cx, cz);
                 if (EXPLORED.containsKey(packed)) continue;
-                int surface = mc.level.getHeight(Heightmap.Types.WORLD_SURFACE, cx * 16 + 8, cz * 16 + 8);
-                int color = surface <= 5 ? 0xFF426D9A : surface > 110 ? 0xFF8D887D : surface > 75 ? 0xFF6D8C68 : 0xFF477C50;
-                EXPLORED.put(packed, color);
+                int[] pixels = new int[256];
+                for (int lx = 0; lx < 16; lx++) {
+                    for (int lz = 0; lz < 16; lz++) {
+                        int wx = cx * 16 + lx;
+                        int wz = cz * 16 + lz;
+                        int surface = mc.level.getHeight(Heightmap.Types.WORLD_SURFACE, wx, wz);
+                        pos.set(wx, Math.max(mc.level.getMinBuildHeight(), surface - 1), wz);
+                        BlockState state = mc.level.getBlockState(pos);
+                        int color = state.getMapColor(mc.level, pos).col;
+                        if (color == 0) color = 0x454545;
+                        pixels[lz * 16 + lx] = 0xFF000000 | (color & 0xFFFFFF);
+                    }
+                }
+                EXPLORED.put(packed, pixels);
                 changed = true;
             }
         }
         if (changed && System.currentTimeMillis() - lastSave > 5000) save();
     }
 
+    public static int colorAt(int blockX, int blockZ) {
+        int cx = Math.floorDiv(blockX, 16);
+        int cz = Math.floorDiv(blockZ, 16);
+        int[] pixels = EXPLORED.get(ChunkPos.asLong(cx, cz));
+        if (pixels == null) return 0xFF252A32;
+        int lx = Math.floorMod(blockX, 16);
+        int lz = Math.floorMod(blockZ, 16);
+        return pixels[lz * 16 + lx];
+    }
+
     public static void save() {
         if (worldKey.isEmpty()) return;
         Properties properties = new Properties();
-        EXPLORED.forEach((key, color) -> properties.setProperty(Long.toString(key), String.format("%06X", color & 0xFFFFFF)));
+        EXPLORED.forEach((key, pixels) -> {
+            StringBuilder value = new StringBuilder(1536);
+            for (int color : pixels) value.append(String.format("%06X", color & 0xFFFFFF));
+            properties.setProperty(Long.toString(key), value.toString());
+        });
         try {
             Files.createDirectories(file().getParent());
-            try (Writer writer = Files.newBufferedWriter(file())) { properties.store(writer, "OreVision explored chunks"); }
+            try (Writer writer = Files.newBufferedWriter(file())) { properties.store(writer, "OreVision explored terrain pixels"); }
             lastSave = System.currentTimeMillis();
         } catch (Exception e) {
             System.err.println("[OreVision] Map data save failed: " + e.getMessage());
@@ -94,10 +129,10 @@ public final class OreVisionWorldMap {
         mc.setScreen(new OreVisionMapScreen());
     }
 
-    public static Map<Long, Integer> explored() { return EXPLORED; }
+    public static int exploredCount() { return EXPLORED.size(); }
 
     public static final class OreVisionMapScreen extends Screen {
-        private double zoom = 3.0;
+        private double zoom = 2.0;
         private double offsetX, offsetZ;
         private boolean dragging;
         private double lastMouseX, lastMouseY;
@@ -106,33 +141,35 @@ public final class OreVisionWorldMap {
 
         @Override
         public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-            g.fill(0, 0, width, height, 0xF010141C);
+            g.fill(0, 0, width, height, 0xFF10141C);
             g.fill(0, 0, width, 42, 0xFF20232D);
             g.fill(0, 40, width, 42, 0xFF9B8CFF);
             g.drawString(font, "OREVISION  /  WORLD MAP", 18, 13, 0xFFF2F1F5, false);
             g.drawString(font, "Исследовано чанков: " + EXPLORED.size(), width - 190, 13, 0xFFB9B6C8, false);
             Minecraft mc = Minecraft.getInstance();
             if (mc.player != null) {
-                double scale = zoom;
+                int playerX = mc.player.getBlockX();
+                int playerZ = mc.player.getBlockZ();
                 double centerX = width / 2.0 + offsetX;
                 double centerY = height / 2.0 + offsetZ;
-                int playerChunkX = mc.player.chunkPosition().x;
-                int playerChunkZ = mc.player.chunkPosition().z;
-                int cell = Math.max(2, (int)Math.round(16 * scale));
-                for (var entry : EXPLORED.entrySet()) {
-                    int cx = ChunkPos.getX(entry.getKey());
-                    int cz = ChunkPos.getZ(entry.getKey());
-                    int px = (int)Math.round(centerX + (cx - playerChunkX) * 16 * scale);
-                    int py = (int)Math.round(centerY + (cz - playerChunkZ) * 16 * scale);
-                    if (px + cell < 0 || py + cell < 42 || px > width || py > height - 38) continue;
-                    g.fill(px, py, px + cell - 1, py + cell - 1, entry.getValue());
-                    g.fill(px, py, px + cell, py + 1, 0x55303030);
+                int minX = playerX + (int)Math.floor((-centerX) / zoom) - 2;
+                int maxX = playerX + (int)Math.ceil((width - centerX) / zoom) + 2;
+                int minZ = playerZ + (int)Math.floor((42 - centerY) / zoom) - 2;
+                int maxZ = playerZ + (int)Math.ceil((height - 38 - centerY) / zoom) + 2;
+                g.enableScissor(0, 42, width, height - 36);
+                for (int bz = minZ; bz <= maxZ; bz++) {
+                    int py = (int)Math.floor(centerY + (bz - playerZ) * zoom);
+                    for (int bx = minX; bx <= maxX; bx++) {
+                        int px = (int)Math.floor(centerX + (bx - playerX) * zoom);
+                        g.fill(px, py, px + Math.max(1, (int)Math.ceil(zoom)), py + Math.max(1, (int)Math.ceil(zoom)), colorAt(bx, bz));
+                    }
                 }
+                g.disableScissor();
                 int markerX = (int)centerX;
                 int markerY = (int)centerY;
-                g.fill(markerX - 4, markerY - 4, markerX + 5, markerY + 5, 0xFFFFFFFF);
-                g.fill(markerX - 2, markerY - 2, markerX + 3, markerY + 3, 0xFF9B8CFF);
-                g.drawString(font, "X " + mc.player.getBlockX() + "   Z " + mc.player.getBlockZ(), 18, height - 25, 0xFFF2F1F5, false);
+                g.fill(markerX - 5, markerY - 5, markerX + 6, markerY + 6, 0xFFFFFFFF);
+                g.fill(markerX - 3, markerY - 3, markerX + 4, markerY + 4, 0xFF9B8CFF);
+                g.drawString(font, "X " + playerX + "   Z " + playerZ, 18, height - 25, 0xFFF2F1F5, false);
             }
             g.drawString(font, "Колесо — масштаб   •   ЛКМ + движение — перемещение   •   M / Esc — закрыть",
                 18, height - 12, 0xFFB9B6C8, false);
@@ -163,7 +200,7 @@ public final class OreVisionWorldMap {
 
         @Override
         public boolean mouseScrolled(double x, double y, double sx, double sy) {
-            zoom = Math.max(0.5, Math.min(8.0, zoom * (sy > 0 ? 1.2 : 1.0 / 1.2)));
+            zoom = Math.max(0.5, Math.min(12.0, zoom * (sy > 0 ? 1.2 : 1.0 / 1.2)));
             return true;
         }
 
