@@ -104,6 +104,7 @@ public class OreVisionModulesScreen extends Screen {
                 if (inside(mx, my, x + 334, rowY + 8, 60, 20)) {
                     if (minecraft != null) {
                         if ("xray".equals(module.id())) minecraft.setScreen(new OreVisionOresScreen(this));
+                        else if ("sixth_sense".equals(module.id())) minecraft.setScreen(OreVisionSixthSenseScreen.create(this));
                         else minecraft.setScreen(new OreVisionEspScreen(this));
                     }
                 } else {
