@@ -6,6 +6,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import java.util.Comparator;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -33,6 +36,7 @@ public final class OreVisionHudRenderer {
         if (OreVisionConfig.armorHudEnabled) drawArmor(g, mc, height);
         if (OreVisionConfig.potionHudEnabled) drawPotions(g, mc, width);
         if (OreVisionConfig.tracersEnabled) drawTracers(g, mc, width, height);
+        if (OreVisionConfig.sixthSenseEnabled) drawSixthSense(g, mc, width);
     }
 
     /**
@@ -106,6 +110,47 @@ public final class OreVisionHudRenderer {
         g.pose().popPose();
     }
 
+
+
+    /**
+     * Estimates whether another tracked player's view ray intersects the local
+     * player's hitbox. This is client-side geometry, not server-side eye tracking.
+     */
+    private static void drawSixthSense(GuiGraphics g, Minecraft mc, int screenWidth) {
+        if (mc.player == null || mc.level == null) return;
+        var targetBox = mc.player.getBoundingBox().inflate(0.35);
+        List<Player> lookingPlayers = new ArrayList<>();
+        for (Player other : mc.level.players()) {
+            if (other == mc.player || !other.isAlive() || other.isSpectator()) continue;
+            double distance = mc.player.distanceTo(other);
+            if (distance > OreVisionConfig.sixthSenseRange) continue;
+            Vec3 eye = other.getEyePosition(1.0F);
+            Vec3 direction = other.getViewVector(1.0F).normalize();
+            Vec3 end = eye.add(direction.scale(OreVisionConfig.sixthSenseRange));
+            if (targetBox.clip(eye, end).isPresent()) lookingPlayers.add(other);
+        }
+        if (lookingPlayers.isEmpty()) return;
+        lookingPlayers.sort(Comparator.comparingDouble(mc.player::distanceTo));
+        int count = Math.min(3, lookingPlayers.size());
+        List<String> lines = new ArrayList<>();
+        lines.add("НА ТЕБЯ СМОТРЯТ");
+        for (int i = 0; i < count; i++) {
+            Player other = lookingPlayers.get(i);
+            lines.add(other.getGameProfile().getName() + "  •  " + String.format(Locale.ROOT, "%.1f м", mc.player.distanceTo(other)));
+        }
+        int boxWidth = 0;
+        for (String line : lines) boxWidth = Math.max(boxWidth, mc.font.width(line));
+        boxWidth += 24;
+        int boxHeight = 12 + lines.size() * 12;
+        int x = (screenWidth - boxWidth) / 2;
+        int y = 12;
+        g.fill(x, y, x + boxWidth, y + boxHeight, 0xD9101420);
+        g.fill(x, y, x + 3, y + boxHeight, 0xFFB58CFF);
+        g.drawCenteredString(mc.font, Component.literal(lines.get(0)), screenWidth / 2, y + 5, 0xFFFFA6D9);
+        for (int i = 1; i < lines.size(); i++) {
+            g.drawCenteredString(mc.font, Component.literal(lines.get(i)), screenWidth / 2, y + 5 + i * 12, TEXT);
+        }
+    }
 
     private static void drawCoordinates(GuiGraphics g, Minecraft mc) {
         var player = mc.player;
