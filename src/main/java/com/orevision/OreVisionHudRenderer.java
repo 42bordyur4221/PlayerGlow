@@ -136,7 +136,7 @@ public final class OreVisionHudRenderer {
         lines.add("НА ТЕБЯ СМОТРЯТ");
         for (int i = 0; i < count; i++) {
             Player other = lookingPlayers.get(i);
-            lines.add(other.getGameProfile().getName() + "  •  " + String.format(Locale.ROOT, "%.1f м", mc.player.distanceTo(other)));
+            lines.add(other.getName().getString() + "  •  " + String.format(Locale.ROOT, "%.1f м", mc.player.distanceTo(other)));
         }
         int boxWidth = 0;
         for (String line : lines) boxWidth = Math.max(boxWidth, mc.font.width(line));
