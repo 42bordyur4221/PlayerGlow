@@ -30,6 +30,9 @@ public final class OreVisionModuleManager {
         MODULES.add(new OreVisionModule("tracers", "Tracers", "Линии от центра экрана к игрокам и мобам",
             OreVisionModule.Category.VISUALS, () -> OreVisionConfig.tracersEnabled,
             value -> OreVisionConfig.tracersEnabled = value, null));
+        MODULES.add(new OreVisionModule("sixth_sense", "Sixth Sense", "Предупреждение, если игрок смотрит на тебя",
+            OreVisionModule.Category.VISUALS, () -> OreVisionConfig.sixthSenseEnabled,
+            value -> OreVisionConfig.sixthSenseEnabled = value, null));
         MODULES.add(new OreVisionModule("freecam", "FreeCam", "Свободная камера: полёт без перемещения персонажа",
             OreVisionModule.Category.MOVEMENT, () -> OreVisionConfig.freecamEnabled,
             value -> OreVisionConfig.freecamEnabled = value, OreVisionClient.TOGGLE_FREECAM));
