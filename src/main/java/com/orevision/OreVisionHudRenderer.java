@@ -127,7 +127,7 @@ public final class OreVisionHudRenderer {
     private static void drawSixthSense(GuiGraphics g, Minecraft mc, int screenWidth) {
         if (mc.player == null || mc.level == null) return;
         long now = System.currentTimeMillis();
-        var targetBox = mc.player.getBoundingBox().inflate(0.18);
+        var targetBox = mc.player.getBoundingBox().inflate(0.38);
         List<Player> lookingPlayers = new ArrayList<>();
 
         for (Player other : mc.level.players()) {
@@ -184,7 +184,7 @@ public final class OreVisionHudRenderer {
         lines.add("НА ТЕБЯ СМОТРЯТ");
         for (int i = 0; i < count; i++) {
             Player other = lookingPlayers.get(i);
-            lines.add(other.getName().getString() + "  •  " + String.format(Locale.ROOT, "%.1f м", mc.player.distanceTo(other)));
+            lines.add(other.getName().getString() + "  •  " + String.format(Locale.ROOT, "%.1f м", mc.player.distanceTo(other)) + "  •  " + getSixthSenseDirection(mc.player, other));
         }
         int boxWidth = 0;
         for (String line : lines) boxWidth = Math.max(boxWidth, mc.font.width(line));
@@ -198,6 +198,28 @@ public final class OreVisionHudRenderer {
         for (int i = 1; i < lines.size(); i++) {
             g.drawCenteredString(mc.font, Component.literal(lines.get(i)), screenWidth / 2, y + 5 + i * 12, TEXT);
         }
+    }
+
+    /** Returns the observer's bearing relative to the local player's facing. */
+    private static String getSixthSenseDirection(Player local, Player observer) {
+        Vec3 forward = local.getViewVector(1.0F);
+        Vec3 toObserver = observer.position().subtract(local.position());
+        forward = new Vec3(forward.x, 0.0, forward.z).normalize();
+        toObserver = new Vec3(toObserver.x, 0.0, toObserver.z).normalize();
+        if (forward.lengthSqr() < 1.0E-6 || toObserver.lengthSqr() < 1.0E-6) return "рядом";
+
+        double dot = forward.dot(toObserver);
+        double cross = forward.x * toObserver.z - forward.z * toObserver.x;
+        double angle = Math.toDegrees(Math.atan2(cross, dot));
+        if (angle < -157.5) return "сзади";
+        if (angle < -112.5) return "сзади-слева";
+        if (angle < -67.5) return "слева";
+        if (angle < -22.5) return "спереди-слева";
+        if (angle < 22.5) return "спереди";
+        if (angle < 67.5) return "спереди-справа";
+        if (angle < 112.5) return "справа";
+        if (angle < 157.5) return "сзади-справа";
+        return "сзади";
     }
 
     private static void drawCoordinates(GuiGraphics g, Minecraft mc) {
