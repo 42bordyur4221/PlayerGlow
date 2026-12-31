@@ -16,6 +16,10 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.UUID;
 
 /** Lightweight, independently toggleable in-game HUD widgets. */
 @EventBusSubscriber(modid = OreVision.MOD_ID, value = Dist.CLIENT)
@@ -23,6 +27,10 @@ public final class OreVisionHudRenderer {
     private static final int TEXT = 0xFFF1F6FC;
     private static final int MUTED = 0xFF9CB0C5;
     private static final int PANEL = 0x990B1420;
+    private static final long SIXTH_SENSE_CONFIRM_MS = 250L;
+    private static final long SIXTH_SENSE_FORGET_MS = 600L;
+    private static final Map<UUID, Long> sixthSenseFirstSeen = new HashMap<>();
+    private static final Map<UUID, Long> sixthSenseLastSeen = new HashMap<>();
     private OreVisionHudRenderer() {}
 
     @SubscribeEvent
@@ -118,17 +126,57 @@ public final class OreVisionHudRenderer {
      */
     private static void drawSixthSense(GuiGraphics g, Minecraft mc, int screenWidth) {
         if (mc.player == null || mc.level == null) return;
-        var targetBox = mc.player.getBoundingBox().inflate(0.35);
+        long now = System.currentTimeMillis();
+        var targetBox = mc.player.getBoundingBox().inflate(0.18);
         List<Player> lookingPlayers = new ArrayList<>();
+
         for (Player other : mc.level.players()) {
             if (other == mc.player || !other.isAlive() || other.isSpectator()) continue;
+            UUID id = other.getUUID();
             double distance = mc.player.distanceTo(other);
-            if (distance > OreVisionConfig.sixthSenseRange) continue;
+            if (distance > OreVisionConfig.sixthSenseRange) {
+                sixthSenseFirstSeen.remove(id);
+                sixthSenseLastSeen.remove(id);
+                continue;
+            }
+
+            // Require a clear line of sight: looking through a solid wall should
+            // not trigger the warning, even if the mathematical ray crosses the hitbox.
+            boolean hasVisualContact = other.hasLineOfSight(mc.player);
             Vec3 eye = other.getEyePosition(1.0F);
             Vec3 direction = other.getViewVector(1.0F).normalize();
-            Vec3 end = eye.add(direction.scale(OreVisionConfig.sixthSenseRange));
-            if (targetBox.clip(eye, end).isPresent()) lookingPlayers.add(other);
+            Vec3 end = eye.add(direction.scale(Math.min(OreVisionConfig.sixthSenseRange, distance + 2.0)));
+            boolean aimedAtPlayer = hasVisualContact && targetBox.clip(eye, end).isPresent();
+
+            if (aimedAtPlayer) {
+                sixthSenseFirstSeen.putIfAbsent(id, now);
+                sixthSenseLastSeen.put(id, now);
+                Long firstSeen = sixthSenseFirstSeen.get(id);
+                if (firstSeen != null && now - firstSeen >= SIXTH_SENSE_CONFIRM_MS) {
+                    lookingPlayers.add(other);
+                }
+            } else {
+                // A brief one-frame miss should not reset the confirmation timer.
+                Long lastSeen = sixthSenseLastSeen.get(id);
+                if (lastSeen == null || now - lastSeen > SIXTH_SENSE_FORGET_MS) {
+                    sixthSenseFirstSeen.remove(id);
+                    sixthSenseLastSeen.remove(id);
+                }
+            }
         }
+
+        // Drop players who left the client-side entity list.
+        Iterator<UUID> tracked = sixthSenseFirstSeen.keySet().iterator();
+        while (tracked.hasNext()) {
+            UUID id = tracked.next();
+            boolean present = mc.level.players().stream().anyMatch(p -> p.getUUID().equals(id));
+            Long lastSeen = sixthSenseLastSeen.get(id);
+            if (!present || lastSeen == null || now - lastSeen > SIXTH_SENSE_FORGET_MS) {
+                tracked.remove();
+                sixthSenseLastSeen.remove(id);
+            }
+        }
+
         if (lookingPlayers.isEmpty()) return;
         lookingPlayers.sort(Comparator.comparingDouble(mc.player::distanceTo));
         int count = Math.min(3, lookingPlayers.size());
@@ -145,8 +193,8 @@ public final class OreVisionHudRenderer {
         int x = (screenWidth - boxWidth) / 2;
         int y = 12;
         g.fill(x, y, x + boxWidth, y + boxHeight, 0xD9101420);
-        g.fill(x, y, x + 3, y + boxHeight, 0xFFB58CFF);
-        g.drawCenteredString(mc.font, Component.literal(lines.get(0)), screenWidth / 2, y + 5, 0xFFFFA6D9);
+        g.fill(x, y, x + 3, y + boxHeight, 0xFFFF648A);
+        g.drawCenteredString(mc.font, Component.literal(lines.get(0)), screenWidth / 2, y + 5, 0xFFFF8FA8);
         for (int i = 1; i < lines.size(); i++) {
             g.drawCenteredString(mc.font, Component.literal(lines.get(i)), screenWidth / 2, y + 5 + i * 12, TEXT);
         }
