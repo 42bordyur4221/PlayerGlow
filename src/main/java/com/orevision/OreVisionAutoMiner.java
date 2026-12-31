@@ -55,7 +55,15 @@ public final class OreVisionAutoMiner {
         }
         if (bestOre == null && !scanning && scanCooldown == 0) beginScan(mc);
 
-        if (scanning) advanceScan(mc);
+        if (scanning) {
+            advanceScan(mc);
+            // Do not start walking toward a provisional target while the scan is
+            // still running: later scan slices could otherwise replace it mid-route.
+            if (scanning) {
+                releaseMovement(mc);
+                return;
+            }
+        }
         if (bestOre == null) {
             releaseMovement(mc);
             return;
@@ -124,7 +132,9 @@ public final class OreVisionAutoMiner {
                 if (mc.level.hasChunkAt(pos)) {
                     Block block = mc.level.getBlockState(pos).getBlock();
                     if (isEnabledOre(block)) {
-                        double distance = mc.player.distanceToSqr(Vec3.atCenterOf(pos));
+                        // Rank every candidate against the fixed scan origin. The player
+                        // must not change the ranking while the scan is in progress.
+                        double distance = scanOrigin.distToCenterSqr(pos.getX(), pos.getY(), pos.getZ());
                         if (distance < bestDistance && distance > 2.0) {
                             bestDistance = distance;
                             bestOre = pos.immutable();
