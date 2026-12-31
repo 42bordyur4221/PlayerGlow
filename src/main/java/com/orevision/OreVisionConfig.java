@@ -14,6 +14,8 @@ public final class OreVisionConfig {
     public static boolean playersEnabled = false;
     public static boolean mobsEnabled = false;
     public static boolean tracersEnabled = false;
+    public static boolean autoMinerEnabled = false;
+    public static int autoMinerRange = 32;
     public static boolean sixthSenseEnabled = false;
     public static int sixthSenseRange = 48;
     public static boolean coordinatesHudEnabled = false;
@@ -79,6 +81,8 @@ public final class OreVisionConfig {
             playersEnabled = Boolean.parseBoolean(p.getProperty("players.enabled", "false"));
             mobsEnabled = Boolean.parseBoolean(p.getProperty("mobs.enabled", "false"));
             tracersEnabled = Boolean.parseBoolean(p.getProperty("tracers.enabled", "false"));
+            autoMinerEnabled = Boolean.parseBoolean(p.getProperty("auto_miner.enabled", "false"));
+            autoMinerRange = Math.max(8, Math.min(48, Integer.parseInt(p.getProperty("auto_miner.range", "32"))));
             sixthSenseEnabled = Boolean.parseBoolean(p.getProperty("sixth_sense.enabled", "false"));
             sixthSenseRange = Math.max(8, Math.min(96, Integer.parseInt(p.getProperty("sixth_sense.range", "48"))));
             coordinatesHudEnabled = Boolean.parseBoolean(p.getProperty("hud.coordinates", "false"));
@@ -156,6 +160,8 @@ public final class OreVisionConfig {
         p.setProperty("players.enabled", Boolean.toString(playersEnabled));
         p.setProperty("mobs.enabled", Boolean.toString(mobsEnabled));
         p.setProperty("tracers.enabled", Boolean.toString(tracersEnabled));
+        p.setProperty("auto_miner.enabled", Boolean.toString(autoMinerEnabled));
+        p.setProperty("auto_miner.range", Integer.toString(autoMinerRange));
         p.setProperty("sixth_sense.enabled", Boolean.toString(sixthSenseEnabled));
         p.setProperty("sixth_sense.range", Integer.toString(sixthSenseRange));
         p.setProperty("hud.coordinates", Boolean.toString(coordinatesHudEnabled));
