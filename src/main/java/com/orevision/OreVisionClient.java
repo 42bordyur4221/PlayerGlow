@@ -76,6 +76,7 @@ public class OreVisionClient {
             while (OPEN_MENU.consumeClick()) {
                 if (mc.player != null) mc.setScreen(new OreVisionScreen(mc.screen));
             }
+            OreVisionAutoMiner.tick(mc);
             if (mc.player == null || mc.screen != null) return;
             OreVisionHotkeys.tick(mc);
         }
