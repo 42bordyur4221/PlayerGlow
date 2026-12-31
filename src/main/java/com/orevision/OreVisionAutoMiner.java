@@ -48,8 +48,11 @@ public final class OreVisionAutoMiner {
         }
 
         if (scanCooldown > 0) scanCooldown--;
-        if (bestOre != null && (!mc.level.hasChunkAt(bestOre)
-                || !isEnabledOre(mc.level.getBlockState(bestOre).getBlock()))) {
+        // Keep the selected position in a local snapshot and validate it before
+        // any world lookup. A stale/null target must never reach Level#getBlockState.
+        BlockPos currentTarget = bestOre;
+        if (currentTarget != null && (!mc.level.hasChunkAt(currentTarget)
+                || !isEnabledOre(getBlockStateSafe(mc, currentTarget).getBlock()))) {
             bestOre = null;
             stopBreaking(mc);
         }
@@ -84,7 +87,7 @@ public final class OreVisionAutoMiner {
             } else {
                 digCorridor(mc, bestOre);
             }
-            if (mc.level.getBlockState(bestOre).isAir()) {
+            if (bestOre != null && getBlockStateSafe(mc, bestOre).isAir()) {
                 bestOre = null;
                 stopBreaking(mc);
                 scanCooldown = 2;
@@ -122,6 +125,11 @@ public final class OreVisionAutoMiner {
     }
 
     private static void advanceScan(Minecraft mc) {
+        if (mc == null || mc.level == null || scanOrigin == null) {
+            scanning = false;
+            bestOre = null;
+            return;
+        }
         int processed = 0;
         int range = Math.max(8, Math.min(48, OreVisionConfig.autoMinerRange));
         int rangeSquared = range * range;
@@ -135,8 +143,8 @@ public final class OreVisionAutoMiner {
             int dz = scanZ - scanOrigin.getZ();
             if (dx * dx + dz * dz <= rangeSquared) {
                 BlockPos pos = new BlockPos(scanX, scanY, scanZ);
-                if (mc.level.hasChunkAt(pos)) {
-                    Block block = mc.level.getBlockState(pos).getBlock();
+                if (pos != null && mc.level.hasChunkAt(pos)) {
+                    Block block = getBlockStateSafe(mc, pos).getBlock();
                     if (isEnabledOre(block)) {
                         // Rank every candidate against the fixed scan origin. The player
                         // must not change the ranking while the scan is in progress.
@@ -159,6 +167,14 @@ public final class OreVisionAutoMiner {
                 }
             }
         }
+    }
+
+    private static BlockState getBlockStateSafe(Minecraft mc, BlockPos pos) {
+        if (mc == null || mc.level == null || pos == null
+                || mc.level.isOutsideBuildHeight(pos) || !mc.level.hasChunkAt(pos)) {
+            return Blocks.AIR.defaultBlockState();
+        }
+        return mc.level.getBlockState(pos);
     }
 
     private static boolean isEnabledOre(Block block) {
@@ -191,18 +207,18 @@ public final class OreVisionAutoMiner {
         mc.player.setXRot(0.0F);
         BlockPos feetBlock = mc.player.blockPosition().relative(direction);
         BlockPos headBlock = feetBlock.above();
-        BlockState floorState = mc.level.getBlockState(feetBlock.below());
+        BlockState floorState = getBlockStateSafe(mc, feetBlock.below());
         if (!safeToStand(floorState)) {
             abandonTarget(mc);
             return;
         }
 
         BlockPos obstruction = null;
-        if (!mc.level.getBlockState(feetBlock).isAir()) obstruction = feetBlock;
-        else if (!mc.level.getBlockState(headBlock).isAir()) obstruction = headBlock;
+        if (!getBlockStateSafe(mc, feetBlock).isAir()) obstruction = feetBlock;
+        else if (!getBlockStateSafe(mc, headBlock).isAir()) obstruction = headBlock;
 
         if (obstruction != null) {
-            BlockState state = mc.level.getBlockState(obstruction);
+            BlockState state = getBlockStateSafe(mc, obstruction);
             if (!safeToMine(state) || state.getDestroySpeed(mc.level, obstruction) < 0.0F
                     || state.hasBlockEntity()) {
                 abandonTarget(mc);
@@ -230,7 +246,7 @@ public final class OreVisionAutoMiner {
             // Clear the block directly above the player's head so a normal jump
             // can move the player into the next vertical level.
             obstruction = feet.above(2);
-            BlockState state = mc.level.getBlockState(obstruction);
+            BlockState state = getBlockStateSafe(mc, obstruction);
             if (!state.isAir()) {
                 if (!safeToMine(state) || state.getDestroySpeed(mc.level, obstruction) < 0.0F
                         || state.hasBlockEntity()) {
@@ -254,12 +270,12 @@ public final class OreVisionAutoMiner {
         // beneath it. This avoids deliberately digging a deep vertical drop.
         obstruction = feet.below();
         BlockPos landing = feet.below(2);
-        BlockState landingState = mc.level.getBlockState(landing);
+        BlockState landingState = getBlockStateSafe(mc, landing);
         if (!safeToStand(landingState)) {
             abandonTarget(mc);
             return;
         }
-        BlockState floorState = mc.level.getBlockState(obstruction);
+        BlockState floorState = getBlockStateSafe(mc, obstruction);
         if (!floorState.isAir()) {
             if (!safeToMine(floorState) || floorState.getDestroySpeed(mc.level, obstruction) < 0.0F
                     || floorState.hasBlockEntity()) {
