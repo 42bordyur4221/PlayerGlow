@@ -127,7 +127,7 @@ public final class OreVisionHudRenderer {
     private static void drawSixthSense(GuiGraphics g, Minecraft mc, int screenWidth) {
         if (mc.player == null || mc.level == null) return;
         long now = System.currentTimeMillis();
-        var targetBox = mc.player.getBoundingBox().inflate(0.38);
+        var targetBox = mc.player.getBoundingBox().inflate(0.65);
         List<Player> lookingPlayers = new ArrayList<>();
 
         for (Player other : mc.level.players()) {
