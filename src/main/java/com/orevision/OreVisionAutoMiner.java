@@ -24,6 +24,7 @@ public final class OreVisionAutoMiner {
     private static boolean scanning;
     private static int scanCooldown;
     private static BlockPos breakingPos;
+    private static int breakingTicks;
     private static boolean wasForwardDown;
     private static boolean controlsForward;
     private static boolean wasJumpDown;
@@ -174,6 +175,11 @@ public final class OreVisionAutoMiner {
         mc.player.setXRot(0.0F);
         BlockPos feetBlock = mc.player.blockPosition().relative(direction);
         BlockPos headBlock = feetBlock.above();
+        BlockState floorState = mc.level.getBlockState(feetBlock.below());
+        if (!safeToStand(floorState)) {
+            abandonTarget(mc);
+            return;
+        }
 
         BlockPos obstruction = null;
         if (!mc.level.getBlockState(feetBlock).isAir()) obstruction = feetBlock;
@@ -200,6 +206,15 @@ public final class OreVisionAutoMiner {
         mc.options.keyUp.setDown(true);
     }
 
+    private static boolean safeToStand(BlockState state) {
+        if (state.isAir() || !state.getFluidState().isEmpty()) return false;
+        Block block = state.getBlock();
+        return block != Blocks.MAGMA_BLOCK && block != Blocks.CAMPFIRE
+            && block != Blocks.SOUL_CAMPFIRE && block != Blocks.FIRE
+            && block != Blocks.SOUL_FIRE && block != Blocks.CACTUS
+            && block != Blocks.POWDER_SNOW;
+    }
+
     private static boolean safeToMine(BlockState state) {
         if (!state.getFluidState().isEmpty()) return false;
         Block block = state.getBlock();
@@ -218,7 +233,13 @@ public final class OreVisionAutoMiner {
             stopBreaking(mc);
             mc.gameMode.startDestroyBlock(pos, face);
             breakingPos = pos.immutable();
+            breakingTicks = 0;
         } else {
+            breakingTicks++;
+            if (breakingTicks > 240) {
+                abandonTarget(mc);
+                return;
+            }
             mc.gameMode.continueDestroyBlock(pos, face);
         }
     }
@@ -246,6 +267,7 @@ public final class OreVisionAutoMiner {
     private static void stopBreaking(Minecraft mc) {
         if (mc.gameMode != null && breakingPos != null) mc.gameMode.stopDestroyBlock();
         breakingPos = null;
+        breakingTicks = 0;
     }
 
     private static void releaseMovement(Minecraft mc) {
