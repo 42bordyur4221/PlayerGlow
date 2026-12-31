@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class OreVisionAutoMiner {
     private static final int SCAN_BUDGET = 4096;
-    private static final int VERTICAL_SCAN = 4;
+    private static final int VERTICAL_SCAN = 16;
     private static int scanX, scanY, scanZ, scanMaxX, scanMaxY, scanMaxZ;
     private static BlockPos scanOrigin;
     private static BlockPos bestOre;
@@ -92,10 +92,16 @@ public final class OreVisionAutoMiner {
             return;
         }
 
-        // This first version deliberately tunnels on a horizontal, two-block-high
-        // line. It will not attempt vertical shafts, fluids, or hazardous blocks.
-        if (Math.abs(bestOre.getY() - playerPos.getY()) > VERTICAL_SCAN) {
-            abandonTarget(mc);
+        // Handle vertical targets before continuing the horizontal tunnel.
+        // Ascend one block at a time by clearing the ceiling and jumping;
+        // descend one block at a time by opening the floor over a safe landing.
+        int verticalDelta = bestOre.getY() - playerPos.getY();
+        if (verticalDelta > 1) {
+            digVerticalStep(mc, true);
+            return;
+        }
+        if (verticalDelta < -1) {
+            digVerticalStep(mc, false);
             return;
         }
         digCorridor(mc, bestOre);
@@ -214,6 +220,58 @@ public final class OreVisionAutoMiner {
             controlsForward = true;
         }
         mc.options.keyUp.setDown(true);
+    }
+
+
+    private static void digVerticalStep(Minecraft mc, boolean upward) {
+        BlockPos feet = mc.player.blockPosition();
+        BlockPos obstruction;
+        if (upward) {
+            // Clear the block directly above the player's head so a normal jump
+            // can move the player into the next vertical level.
+            obstruction = feet.above(2);
+            BlockState state = mc.level.getBlockState(obstruction);
+            if (!state.isAir()) {
+                if (!safeToMine(state) || state.getDestroySpeed(mc.level, obstruction) < 0.0F
+                        || state.hasBlockEntity()) {
+                    abandonTarget(mc);
+                    return;
+                }
+                releaseMovement(mc);
+                mineBlock(mc, obstruction, Direction.DOWN);
+                return;
+            }
+            stopBreaking(mc);
+            if (!controlsJump) {
+                wasJumpDown = mc.options.keyJump.isDown();
+                controlsJump = true;
+            }
+            mc.options.keyJump.setDown(true);
+            return;
+        }
+
+        // Only descend into a one-block-deep opening with a solid, safe landing
+        // beneath it. This avoids deliberately digging a deep vertical drop.
+        obstruction = feet.below();
+        BlockPos landing = feet.below(2);
+        BlockState landingState = mc.level.getBlockState(landing);
+        if (!safeToStand(landingState)) {
+            abandonTarget(mc);
+            return;
+        }
+        BlockState floorState = mc.level.getBlockState(obstruction);
+        if (!floorState.isAir()) {
+            if (!safeToMine(floorState) || floorState.getDestroySpeed(mc.level, obstruction) < 0.0F
+                    || floorState.hasBlockEntity()) {
+                abandonTarget(mc);
+                return;
+            }
+            releaseMovement(mc);
+            mineBlock(mc, obstruction, Direction.UP);
+        } else {
+            stopBreaking(mc);
+            releaseMovement(mc);
+        }
     }
 
     private static boolean safeToStand(BlockState state) {
