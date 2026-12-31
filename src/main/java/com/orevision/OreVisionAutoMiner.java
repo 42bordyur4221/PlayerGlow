@@ -168,6 +168,10 @@ public final class OreVisionAutoMiner {
         }
         Vec3 directionVector = delta.normalize();
         Direction direction = Direction.getNearest(directionVector.x, 0, directionVector.z);
+        float tunnelYaw = direction.toYRot();
+        mc.player.setYRot(tunnelYaw);
+        mc.player.setYHeadRot(tunnelYaw);
+        mc.player.setXRot(0.0F);
         BlockPos feetBlock = mc.player.blockPosition().relative(direction);
         BlockPos headBlock = feetBlock.above();
 
