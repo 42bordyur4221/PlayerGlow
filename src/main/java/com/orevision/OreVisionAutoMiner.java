@@ -1,0 +1,265 @@
+package com.orevision;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Conservative client-side tunnelling miner.
+ * It searches loaded blocks for enabled X-Ray ores, clears a two-block-high
+ * straight corridor with normal block-breaking calls, then mines the ore.
+ */
+public final class OreVisionAutoMiner {
+    private static final int SCAN_BUDGET = 4096;
+    private static final int VERTICAL_SCAN = 4;
+    private static int scanX, scanY, scanZ, scanMaxX, scanMaxY, scanMaxZ;
+    private static BlockPos scanOrigin;
+    private static BlockPos bestOre;
+    private static double bestDistance = Double.MAX_VALUE;
+    private static boolean scanning;
+    private static int scanCooldown;
+    private static BlockPos breakingPos;
+    private static boolean wasForwardDown;
+    private static boolean controlsForward;
+    private static boolean wasJumpDown;
+    private static boolean controlsJump;
+
+    private OreVisionAutoMiner() {}
+
+    public static void tick(Minecraft mc) {
+        if (!OreVisionConfig.autoMinerEnabled || mc.player == null || mc.level == null
+                || mc.gameMode == null || mc.screen != null || mc.player.isSpectator()) {
+            stop(mc);
+            return;
+        }
+        if (mc.gameMode.getPlayerMode() == GameType.CREATIVE) {
+            stop(mc);
+            return;
+        }
+        if (OreVisionConfig.freecamEnabled || OreVisionConfig.flyHackEnabled) {
+            stop(mc);
+            return;
+        }
+
+        if (scanCooldown > 0) scanCooldown--;
+        if (bestOre != null && (!mc.level.hasChunkAt(bestOre)
+                || !isEnabledOre(mc.level.getBlockState(bestOre).getBlock()))) {
+            bestOre = null;
+            stopBreaking(mc);
+        }
+        if (bestOre == null && !scanning && scanCooldown == 0) beginScan(mc);
+
+        if (scanning) advanceScan(mc);
+        if (bestOre == null) {
+            releaseMovement(mc);
+            return;
+        }
+
+        BlockPos playerPos = mc.player.blockPosition();
+        double horizontalDistance = Math.sqrt(
+            Math.pow(bestOre.getX() + 0.5 - mc.player.getX(), 2)
+            + Math.pow(bestOre.getZ() + 0.5 - mc.player.getZ(), 2));
+        aimAt(mc, bestOre.getX() + 0.5, bestOre.getY() + 0.5, bestOre.getZ() + 0.5);
+
+        if (horizontalDistance <= 4.5) {
+            releaseMovement(mc);
+            var hit = mc.player.pick(5.0D, 0.0F, false);
+            if (hit instanceof net.minecraft.world.phys.BlockHitResult blockHit
+                    && blockHit.getBlockPos().equals(bestOre)) {
+                mineBlock(mc, bestOre, blockHit.getDirection());
+            } else {
+                digCorridor(mc, bestOre);
+            }
+            if (mc.level.getBlockState(bestOre).isAir()) {
+                bestOre = null;
+                stopBreaking(mc);
+                scanCooldown = 2;
+            }
+            return;
+        }
+
+        // This first version deliberately tunnels on a horizontal, two-block-high
+        // line. It will not attempt vertical shafts, fluids, or hazardous blocks.
+        if (Math.abs(bestOre.getY() - playerPos.getY()) > VERTICAL_SCAN) {
+            abandonTarget(mc);
+            return;
+        }
+        digCorridor(mc, bestOre);
+    }
+
+    private static void beginScan(Minecraft mc) {
+        scanOrigin = mc.player.blockPosition();
+        int range = Math.max(8, Math.min(48, OreVisionConfig.autoMinerRange));
+        scanX = scanOrigin.getX() - range;
+        scanZ = scanOrigin.getZ() - range;
+        scanY = Math.max(mc.level.getMinBuildHeight(), scanOrigin.getY() - VERTICAL_SCAN);
+        scanMaxY = Math.min(mc.level.getMaxBuildHeight(), scanOrigin.getY() + VERTICAL_SCAN + 1);
+        scanMaxX = scanOrigin.getX() + range;
+        scanMaxZ = scanOrigin.getZ() + range;
+        bestOre = null;
+        bestDistance = Double.MAX_VALUE;
+        scanning = true;
+    }
+
+    private static void advanceScan(Minecraft mc) {
+        int processed = 0;
+        int range = Math.max(8, Math.min(48, OreVisionConfig.autoMinerRange));
+        int rangeSquared = range * range;
+        while (scanning && processed < SCAN_BUDGET) {
+            if (scanX > scanMaxX) {
+                scanning = false;
+                scanCooldown = 30;
+                break;
+            }
+            int dx = scanX - scanOrigin.getX();
+            int dz = scanZ - scanOrigin.getZ();
+            if (dx * dx + dz * dz <= rangeSquared) {
+                BlockPos pos = new BlockPos(scanX, scanY, scanZ);
+                if (mc.level.hasChunkAt(pos)) {
+                    Block block = mc.level.getBlockState(pos).getBlock();
+                    if (isEnabledOre(block)) {
+                        double distance = mc.player.distanceToSqr(Vec3.atCenterOf(pos));
+                        if (distance < bestDistance && distance > 2.0) {
+                            bestDistance = distance;
+                            bestOre = pos.immutable();
+                        }
+                    }
+                }
+            }
+            processed++;
+            scanY++;
+            if (scanY >= scanMaxY) {
+                scanY = Math.max(mc.level.getMinBuildHeight(), scanOrigin.getY() - VERTICAL_SCAN);
+                scanZ++;
+                if (scanZ > scanMaxZ) {
+                    scanZ = scanOrigin.getZ() - range;
+                    scanX++;
+                }
+            }
+        }
+    }
+
+    private static boolean isEnabledOre(Block block) {
+        int index = -1;
+        if (block == Blocks.DIAMOND_ORE || block == Blocks.DEEPSLATE_DIAMOND_ORE) index = 0;
+        else if (block == Blocks.EMERALD_ORE || block == Blocks.DEEPSLATE_EMERALD_ORE) index = 1;
+        else if (block == Blocks.GOLD_ORE || block == Blocks.DEEPSLATE_GOLD_ORE || block == Blocks.NETHER_GOLD_ORE) index = 2;
+        else if (block == Blocks.IRON_ORE || block == Blocks.DEEPSLATE_IRON_ORE) index = 3;
+        else if (block == Blocks.COPPER_ORE || block == Blocks.DEEPSLATE_COPPER_ORE) index = 4;
+        else if (block == Blocks.REDSTONE_ORE || block == Blocks.DEEPSLATE_REDSTONE_ORE) index = 5;
+        else if (block == Blocks.LAPIS_ORE || block == Blocks.DEEPSLATE_LAPIS_ORE) index = 6;
+        else if (block == Blocks.COAL_ORE || block == Blocks.DEEPSLATE_COAL_ORE) index = 7;
+        else if (block == Blocks.NETHER_QUARTZ_ORE) index = 8;
+        else if (block == Blocks.ANCIENT_DEBRIS) index = 9;
+        return index >= 0 && OreVisionConfig.oreEnabled[index];
+    }
+
+    private static void digCorridor(Minecraft mc, BlockPos target) {
+        Vec3 delta = new Vec3(target.getX() + 0.5 - mc.player.getX(), 0,
+            target.getZ() + 0.5 - mc.player.getZ());
+        if (delta.lengthSqr() < 0.01) {
+            mineBlock(mc, target, Direction.NORTH);
+            return;
+        }
+        Vec3 directionVector = delta.normalize();
+        Direction direction = Direction.getNearest(directionVector.x, 0, directionVector.z);
+        BlockPos feetBlock = mc.player.blockPosition().relative(direction);
+        BlockPos headBlock = feetBlock.above();
+
+        BlockPos obstruction = null;
+        if (!mc.level.getBlockState(feetBlock).isAir()) obstruction = feetBlock;
+        else if (!mc.level.getBlockState(headBlock).isAir()) obstruction = headBlock;
+
+        if (obstruction != null) {
+            BlockState state = mc.level.getBlockState(obstruction);
+            if (!safeToMine(state) || state.getDestroySpeed(mc.level, obstruction) < 0.0F
+                    || state.hasBlockEntity()) {
+                abandonTarget(mc);
+                return;
+            }
+            releaseMovement(mc);
+            Direction face = direction.getOpposite();
+            mineBlock(mc, obstruction, face);
+            return;
+        }
+
+        stopBreaking(mc);
+        if (!controlsForward) {
+            wasForwardDown = mc.options.keyUp.isDown();
+            controlsForward = true;
+        }
+        mc.options.keyUp.setDown(true);
+    }
+
+    private static boolean safeToMine(BlockState state) {
+        if (!state.getFluidState().isEmpty()) return false;
+        Block block = state.getBlock();
+        return block != Blocks.BEDROCK && block != Blocks.BARRIER
+            && block != Blocks.OBSIDIAN && block != Blocks.CRYING_OBSIDIAN
+            && block != Blocks.RESPAWN_ANCHOR && block != Blocks.END_PORTAL_FRAME
+            && block != Blocks.END_PORTAL && block != Blocks.NETHER_PORTAL
+            && block != Blocks.MAGMA_BLOCK && block != Blocks.CAMPFIRE
+            && block != Blocks.SOUL_CAMPFIRE && block != Blocks.FIRE
+            && block != Blocks.SOUL_FIRE && block != Blocks.CACTUS
+            && block != Blocks.POWDER_SNOW;
+    }
+
+    private static void mineBlock(Minecraft mc, BlockPos pos, Direction face) {
+        if (breakingPos == null || !breakingPos.equals(pos)) {
+            stopBreaking(mc);
+            mc.gameMode.startDestroyBlock(pos, face);
+            breakingPos = pos.immutable();
+        } else {
+            mc.gameMode.continueDestroyBlock(pos, face);
+        }
+    }
+
+    private static void aimAt(Minecraft mc, double x, double y, double z) {
+        double dx = x - mc.player.getX();
+        double dy = y - (mc.player.getY() + mc.player.getEyeHeight());
+        double dz = z - mc.player.getZ();
+        double horizontal = Math.sqrt(dx * dx + dz * dz);
+        float yaw = (float)(Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
+        float pitch = (float)-Math.toDegrees(Math.atan2(dy, horizontal));
+        mc.player.setYRot(yaw);
+        mc.player.setXRot(pitch);
+        mc.player.setYHeadRot(yaw);
+    }
+
+    private static void abandonTarget(Minecraft mc) {
+        bestOre = null;
+        scanning = false;
+        scanCooldown = 40;
+        stopBreaking(mc);
+        releaseMovement(mc);
+    }
+
+    private static void stopBreaking(Minecraft mc) {
+        if (mc.gameMode != null && breakingPos != null) mc.gameMode.stopDestroyBlock();
+        breakingPos = null;
+    }
+
+    private static void releaseMovement(Minecraft mc) {
+        if (controlsForward) {
+            mc.options.keyUp.setDown(wasForwardDown);
+            controlsForward = false;
+        }
+        if (controlsJump) {
+            mc.options.keyJump.setDown(wasJumpDown);
+            controlsJump = false;
+        }
+    }
+
+    private static void stop(Minecraft mc) {
+        stopBreaking(mc);
+        releaseMovement(mc);
+        scanning = false;
+        bestOre = null;
+        scanCooldown = 0;
+    }
+}
