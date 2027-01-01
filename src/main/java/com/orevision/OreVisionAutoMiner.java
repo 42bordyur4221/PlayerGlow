@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class OreVisionAutoMiner {
     private static final int SCAN_BUDGET = 4096;
-    private static final int VERTICAL_SCAN = 16;
+    private static final int VERTICAL_SCAN = 32;
     private static int scanX, scanY, scanZ, scanMaxX, scanMaxY, scanMaxZ;
     private static BlockPos scanOrigin;
     private static BlockPos bestOre;
@@ -90,11 +90,11 @@ public final class OreVisionAutoMiner {
         // horizontally. Otherwise a nearby ore above/below can trap the miner
         // in a horizontal corridor attempt.
         int verticalDelta = bestOre.getY() - playerPos.getY();
-        if (verticalDelta > 1) {
+        if (verticalDelta > 0) {
             digVerticalStep(mc, true);
             return;
         }
-        if (verticalDelta < -1) {
+        if (verticalDelta < 0) {
             digVerticalStep(mc, false);
             return;
         }
