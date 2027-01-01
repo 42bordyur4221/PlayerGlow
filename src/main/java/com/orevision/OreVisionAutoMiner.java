@@ -116,9 +116,9 @@ public final class OreVisionAutoMiner {
         // Reach the target's horizontal column before attempting a vertical
         // transition. Digging upward from far away only clears the ceiling and
         // makes the player jump in place without getting closer to the ore.
-        // Try the real crosshair line before corridor routing, so a reachable
-        // ore or safe obstruction is mined instead of being walked past.
-        if (tryMineTargetLine(mc, bestOre)) return;
+        // Keep navigation deterministic: mine corridor cells in route order.
+        // A direct ray toward the ore used to interrupt movement every tick
+        // and could pull the camera away from the active tunnel direction.
 
         int verticalDelta = bestOre.getY() - playerPos.getY();
         if (horizontalDistance > 1.25D) {
@@ -272,11 +272,12 @@ public final class OreVisionAutoMiner {
                 BlockPos pos = new BlockPos(scanX, scanY, scanZ);
                 if (pos != null && mc.level.hasChunkAt(pos)) {
                     Block block = getBlockStateSafe(mc, pos).getBlock();
-                    if (isEnabledOre(block)) {
-                        // Rank every candidate against the fixed scan origin. The player
-                        // must not change the ranking while the scan is in progress.
+                    if (isEnabledOre(block) && bestOre == null) {
+                        // Lock the first valid candidate for this scan cycle.
+                        // Replacing it while the player is already walking caused
+                        // route resets and direction changes mid-tunnel.
                         double distance = scanOrigin.distToCenterSqr(pos.getX(), pos.getY(), pos.getZ());
-                        if (distance < bestDistance && distance > 2.0) {
+                        if (distance > 2.0) {
                             bestDistance = distance;
                             bestOre = pos.immutable();
                         }
