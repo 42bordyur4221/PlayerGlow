@@ -24,13 +24,15 @@ import java.nio.file.Path;
 @EventBusSubscriber(modid = OreVision.MOD_ID, value = Dist.CLIENT)
 public final class OreVisionCombat {
     private static final Path FILE = net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get().resolve("provision-combat.properties");
-    public static boolean combatEnabled = true;\n    public static boolean killAura, aimAssist, autoClicker, autoShield, autoTotem, autoEat, autoHeal, targetHud, mobPriority;
+    public static boolean combatEnabled = true;
+    public static boolean killAura, aimAssist, autoClicker, autoShield, autoTotem, autoEat, autoHeal, targetHud, mobPriority;
     public static boolean targetPlayers = true, targetHostileMobs = true, targetNeutralMobs;
     public static int killAuraLevel = 3, aimAssistLevel = 2, autoClickerLevel = 3, autoShieldLevel = 3;
     public static int autoTotemLevel = 3, autoEatLevel = 2, autoHealLevel = 2, targetHudLevel = 2, mobPriorityLevel = 3;
     public static int globalPreset = 3;
     private static boolean loaded;
-    private static boolean forcedUse;\n    private static int restoreSelected = -1;
+    private static boolean forcedUse;
+    private static int restoreSelected = -1;
     private static int lastTotemSwapTick = -100;
     private static int ticks;
 
@@ -44,7 +46,8 @@ public final class OreVisionCombat {
             try (var reader = Files.newBufferedReader(FILE)) { p.load(reader); }
             catch (Exception e) { System.err.println("[PROVision] Combat config load failed: " + e.getMessage()); }
         }
-        combatEnabled = bool(p, "combatEnabled", true);\n        killAura = bool(p, "killAura", false); aimAssist = bool(p, "aimAssist", false);
+        combatEnabled = bool(p, "combatEnabled", true);
+        killAura = bool(p, "killAura", false); aimAssist = bool(p, "aimAssist", false);
         autoClicker = bool(p, "autoClicker", false); autoShield = bool(p, "autoShield", false);
         autoTotem = bool(p, "autoTotem", false); autoEat = bool(p, "autoEat", false);
         autoHeal = bool(p, "autoHeal", false); targetHud = bool(p, "targetHud", true);
@@ -67,7 +70,8 @@ public final class OreVisionCombat {
     public static void save() {
         load();
         Properties p = new Properties();
-        p.setProperty("combatEnabled", Boolean.toString(combatEnabled));\n        p.setProperty("killAura", Boolean.toString(killAura)); p.setProperty("aimAssist", Boolean.toString(aimAssist));
+        p.setProperty("combatEnabled", Boolean.toString(combatEnabled));
+        p.setProperty("killAura", Boolean.toString(killAura)); p.setProperty("aimAssist", Boolean.toString(aimAssist));
         p.setProperty("autoClicker", Boolean.toString(autoClicker)); p.setProperty("autoShield", Boolean.toString(autoShield));
         p.setProperty("autoTotem", Boolean.toString(autoTotem)); p.setProperty("autoEat", Boolean.toString(autoEat));
         p.setProperty("autoHeal", Boolean.toString(autoHeal)); p.setProperty("targetHud", Boolean.toString(targetHud));
