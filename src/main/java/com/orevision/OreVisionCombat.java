@@ -176,10 +176,8 @@ public final class OreVisionCombat {
         return mc.level.getEntitiesOfClass(LivingEntity.class, self.getBoundingBox().inflate(range),
             e -> e != self && e.isAlive() && !e.isSpectator() && e.isPickable() && self.distanceTo(e) <= range
                 && self.hasLineOfSight(e) && isAllowedTarget(e))
-            .stream().min(mobPriority
-                ? Comparator.comparingInt((LivingEntity e) -> priority(e) * mobPriorityLevel)
-                    .thenComparingDouble((LivingEntity e) -> self.distanceToSqr(e))
-                : Comparator.comparingDouble((LivingEntity e) -> self.distanceToSqr(e))).orElse(null);
+            .stream().min(Comparator.comparingDouble((LivingEntity e) ->
+                self.distanceToSqr(e) + (mobPriority ? priority(e) * mobPriorityLevel * 5.0 : 0.0))).orElse(null);
     }
 
     private static boolean isAllowedTarget(LivingEntity e) {
