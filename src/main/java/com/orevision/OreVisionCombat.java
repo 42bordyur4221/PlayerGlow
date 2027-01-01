@@ -112,7 +112,12 @@ public final class OreVisionCombat {
         Player self = mc.player;
         LivingEntity target = findTarget(mc, killAura ? (killAuraLevel == 5 ? 4.5 : 2.0 + killAuraLevel * 0.2) : (aimAssist ? 8.0 : 4.5));
         if (aimAssist && target != null) aimAt(self, target, aimAssistLevel);
-        if (killAura && target != null && self.getAttackStrengthScale(0.0F) >= 0.9F) {
+        boolean extremeCriticalOnly = killAura && killAuraLevel == 5;
+        boolean criticalReady = self.fallDistance > 0.0F && !self.onGround()
+            && !self.isInWater() && !self.onClimbable() && !self.isPassenger()
+            && !self.isSprinting() && !self.hasEffect(net.minecraft.world.effect.MobEffects.LEVITATION);
+        if (killAura && target != null && self.getAttackStrengthScale(0.0F) >= 0.9F
+            && (!extremeCriticalOnly || criticalReady)) {
             mc.gameMode.attack(self, target);
             self.swing(InteractionHand.MAIN_HAND);
         } else if (autoClicker && mc.options.keyAttack.isDown() && mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit
