@@ -33,7 +33,7 @@ public class OreVisionScreen extends Screen {
     };
 
     private final int[] scroll = new int[5];
-    private final boolean[] expanded = new boolean[10];
+    private final boolean[] expanded = new boolean[12];
     private String search = "";
     private boolean searchFocused;
     private String draggingSpeedModule = null;
@@ -140,7 +140,8 @@ public class OreVisionScreen extends Screen {
             case "potion_hud" -> 6;
             case "freecam" -> 7;
             case "flyhack" -> 8;
-            case "minimap" -> 9;
+            case "auto_miner" -> 10;
+            case "sixth_sense" -> 11;
             default -> 6;
         };
     }
