@@ -119,7 +119,6 @@ public final class OreVisionCombatScreen extends Screen {
         drawTarget(g,x+300,fy,"Нейтральные",OreVisionCombat.targetNeutralMobs,2);
         OreVisionGlass.button(g,x+w-105,fy-3,85,25,true,0xFF9B8CFF);
         g.drawCenteredString(font,"Назад",x+w-62,fy+5,0xFFF2F1F5);
-        super.render(g,mx,my,partial);
     }
     private void drawTarget(GuiGraphics g,int x,int y,String label,boolean active,int id){
         int ww=id==0?88: id==1?120:120;
