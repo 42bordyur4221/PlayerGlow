@@ -350,15 +350,23 @@ public final class OreVisionAutoMiner {
         // A player hitbox is narrower than one block, but it must stay on the
         // centerline. Strafe into the center of the current block lane first;
         // only then advance, preventing diagonal clipping between two blocks.
+        // Lock the lane to the target block, not the player's current block.
+        // Using floor(player position) makes the desired center jump by a full
+        // block whenever the player crosses a block boundary, causing oscillation.
         double desiredX = direction.getAxis() == Direction.Axis.Z
-            ? Math.floor(mc.player.getX()) + 0.5 - mc.player.getX() : 0.0;
+            ? target.getX() + 0.5 - mc.player.getX() : 0.0;
         double desiredZ = direction.getAxis() == Direction.Axis.X
-            ? Math.floor(mc.player.getZ()) + 0.5 - mc.player.getZ() : 0.0;
+            ? target.getZ() + 0.5 - mc.player.getZ() : 0.0;
         double yawRadians = Math.toRadians(tunnelYaw);
         double leftX = Math.cos(yawRadians);
         double leftZ = Math.sin(yawRadians);
         double lateralError = desiredX * leftX + desiredZ * leftZ;
-        if (Math.abs(lateralError) > 0.075) {
+        Vec3 velocity = mc.player.getDeltaMovement();
+        double lateralVelocity = velocity.x * leftX + velocity.z * leftZ;
+        // Predict where momentum will carry the player over the next few ticks.
+        // Steering against this predicted error brakes before crossing the lane.
+        double predictedLateralError = lateralError - lateralVelocity * 3.5D;
+        if (Math.abs(predictedLateralError) > 0.10D) {
             stopBreaking(mc);
             if (!controlsForward) {
                 wasForwardDown = mc.options.keyUp.isDown();
@@ -370,8 +378,8 @@ public final class OreVisionAutoMiner {
                 wasRightDown = mc.options.keyRight.isDown();
                 controlsStrafe = true;
             }
-            mc.options.keyLeft.setDown(lateralError > 0.0);
-            mc.options.keyRight.setDown(lateralError < 0.0);
+            mc.options.keyLeft.setDown(predictedLateralError > 0.0);
+            mc.options.keyRight.setDown(predictedLateralError < 0.0);
             return;
         }
         releaseStrafe(mc);
