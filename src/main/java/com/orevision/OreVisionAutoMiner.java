@@ -15,8 +15,8 @@ import net.minecraft.world.phys.Vec3;
  * straight corridor with normal block-breaking calls, then mines the ore.
  */
 public final class OreVisionAutoMiner {
-    private static final int SCAN_BUDGET = 4096;
-    private static final int VERTICAL_SCAN = 32;
+    private static final int SCAN_BUDGET = 8192;
+    private static final int VERTICAL_SCAN = 128;
     private static int scanX, scanY, scanZ, scanMaxX, scanMaxY, scanMaxZ;
     private static BlockPos scanOrigin;
     private static BlockPos bestOre;
