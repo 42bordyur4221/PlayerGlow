@@ -229,9 +229,20 @@ public final class OreVisionAutoMiner {
                 : (dz >= 0 ? Direction.SOUTH : Direction.NORTH);
         } else if ((routeDirection.getAxis() == Direction.Axis.X && Math.abs(dx) < 0.75)
                 || (routeDirection.getAxis() == Direction.Axis.Z && Math.abs(dz) < 0.75)) {
+            // The first axis is reached; turn only after the player is aligned
+            // with the target coordinate on that axis.
             routeDirection = routeDirection.getAxis() == Direction.Axis.X
                 ? (dz >= 0 ? Direction.SOUTH : Direction.NORTH)
                 : (dx >= 0 ? Direction.EAST : Direction.WEST);
+        } else if ((routeDirection == Direction.EAST && dx < -0.75)
+                || (routeDirection == Direction.WEST && dx > 0.75)
+                || (routeDirection == Direction.SOUTH && dz < -0.75)
+                || (routeDirection == Direction.NORTH && dz > 0.75)) {
+            // If momentum/collision carries the player past the target, never
+            // keep walking away forever: reselect the closest remaining axis.
+            routeDirection = Math.abs(dx) >= Math.abs(dz)
+                ? (dx >= 0 ? Direction.EAST : Direction.WEST)
+                : (dz >= 0 ? Direction.SOUTH : Direction.NORTH);
         }
         Direction direction = routeDirection;
         float tunnelYaw = direction.toYRot();
@@ -289,6 +300,10 @@ public final class OreVisionAutoMiner {
             }
             releaseMovement(mc);
             Direction face = direction.getOpposite();
+            // Aim at the actual obstruction before starting the normal mining
+            // action. The corridor heading is restored on the next movement tick.
+            aimAt(mc, obstruction.getX() + 0.5, obstruction.getY() + 0.5,
+                obstruction.getZ() + 0.5);
             mineBlock(mc, obstruction, face);
             return;
         }
@@ -384,17 +399,29 @@ public final class OreVisionAutoMiner {
     }
 
     private static void mineBlock(Minecraft mc, BlockPos pos, Direction face) {
+        if (pos == null || !mc.level.hasChunkAt(pos)) {
+            stopBreaking(mc);
+            return;
+        }
+        BlockState state = getBlockStateSafe(mc, pos);
+        if (state.isAir() || !safeToMine(state)) {
+            stopBreaking(mc);
+            return;
+        }
         if (breakingPos == null || !breakingPos.equals(pos)) {
             stopBreaking(mc);
+            aimAt(mc, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
             mc.gameMode.startDestroyBlock(pos, face);
             breakingPos = pos.immutable();
             breakingTicks = 0;
         } else {
             breakingTicks++;
             if (breakingTicks > 240) {
+                // A slow/unbreakable target should not poison the route state.
                 abandonTarget(mc);
                 return;
             }
+            aimAt(mc, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
             mc.gameMode.continueDestroyBlock(pos, face);
         }
     }
