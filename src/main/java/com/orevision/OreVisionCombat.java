@@ -30,7 +30,7 @@ public final class OreVisionCombat {
     public static int autoTotemLevel = 3, autoEatLevel = 2, autoHealLevel = 2, targetHudLevel = 2, mobPriorityLevel = 3;
     public static int globalPreset = 3;
     private static boolean loaded;
-    private static boolean forcedUse;
+    private static boolean forcedUse;\n    private static int restoreSelected = -1;
     private static int lastTotemSwapTick = -100;
     private static int ticks;
 
@@ -106,7 +106,7 @@ public final class OreVisionCombat {
             releaseUse(mc); return;
         }
         Player self = mc.player;
-        LivingEntity target = findTarget(mc, Math.max(3.0, 3.0 + killAuraLevel * 0.35));
+        LivingEntity target = findTarget(mc, killAura ? 3.0 : (aimAssist ? 8.0 : 4.5));
         if (aimAssist && target != null) aimAt(self, target, aimAssistLevel);
         if (killAura && target != null && self.getAttackStrengthScale(0.0F) >= 0.9F) {
             mc.gameMode.attack(self, target);
