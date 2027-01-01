@@ -105,7 +105,8 @@ public class OreVisionModulesScreen extends Screen {
             if (inside(mx, my, x + 16, rowY, 388, 28)) {
                 if (inside(mx, my, x + 334, rowY + 4, 60, 20)) {
                     if (minecraft != null) {
-                        if ("combat".equals(module.id())) minecraft.setScreen(new OreVisionCombatScreen(this));\n                        else if ("xray".equals(module.id())) minecraft.setScreen(new OreVisionOresScreen(this));
+                        if ("combat".equals(module.id())) minecraft.setScreen(new OreVisionCombatScreen(this));
+                        else if ("xray".equals(module.id())) minecraft.setScreen(new OreVisionOresScreen(this));
                         else if ("auto_miner".equals(module.id())) minecraft.setScreen(new OreVisionAutoMinerScreen(this));
                         else if ("sixth_sense".equals(module.id())) minecraft.setScreen(OreVisionSixthSenseScreen.create(this));
                         else if (module.category() == OreVisionModule.Category.HUD) minecraft.setScreen(new OreVisionHudEditorScreen(this));
