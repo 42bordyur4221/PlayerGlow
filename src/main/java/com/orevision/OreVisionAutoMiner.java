@@ -32,8 +32,6 @@ public final class OreVisionAutoMiner {
     private static boolean wasJumpDown;
     private static boolean controlsJump;
     private static boolean controlsStrafe;
-    private static boolean controlsAttack;
-    private static boolean wasAttackDown;
     private static boolean wasLeftDown;
     private static boolean wasRightDown;
     private static BlockPos routeTarget;
@@ -143,7 +141,7 @@ public final class OreVisionAutoMiner {
 
         if (horizontalDistance <= 4.5) {
             releaseMovement(mc);
-            var hit = mc.player.pick(5.0D, 0.0F, false);
+            var hit = mc.player.pick(5.0D, 1.0F, false);
             if (hit instanceof net.minecraft.world.phys.BlockHitResult blockHit
                     && blockHit.getBlockPos().equals(bestOre)) {
                 mineBlock(mc, bestOre, blockHit.getDirection());
@@ -617,14 +615,15 @@ public final class OreVisionAutoMiner {
                 return;
             }
         }
-        // Use vanilla's attack-key lifecycle so its normal input loop advances
-        // block-breaking progress and sends the expected interaction packets.
+        // Drive the normal client game-mode destroy sequence directly. This
+        // is ticked once per client tick, so progress is advanced even when the
+        // crosshair result has not yet been refreshed by the render loop.
         aimAt(mc, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
-        if (!controlsAttack) {
-            wasAttackDown = mc.options.keyAttack.isDown();
-            controlsAttack = true;
+        if (breakingTicks == 0) {
+            mc.gameMode.startDestroyBlock(pos, face);
+        } else {
+            mc.gameMode.continueDestroyBlock(pos, face);
         }
-        mc.options.keyAttack.setDown(true);
     }
 
     private static void aimAt(Minecraft mc, double x, double y, double z) {
@@ -649,10 +648,6 @@ public final class OreVisionAutoMiner {
 
     private static void stopBreaking(Minecraft mc) {
         if (mc.gameMode != null && breakingPos != null) mc.gameMode.stopDestroyBlock();
-        if (controlsAttack && mc.options != null) {
-            mc.options.keyAttack.setDown(wasAttackDown);
-            controlsAttack = false;
-        }
         breakingPos = null;
         breakingTicks = 0;
     }
