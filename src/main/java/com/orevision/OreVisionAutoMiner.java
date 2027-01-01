@@ -121,14 +121,16 @@ public final class OreVisionAutoMiner {
             digCorridor(mc, bestOre);
             return;
         }
+        // Before routing around the tunnel, try the actual line of sight to
+        // the selected ore. If the ore or a safe obstruction is reachable,
+        // mine that exact block instead of walking past it.
+        if (tryMineTargetLine(mc, bestOre)) return;
+
         if (verticalDelta > 0) {
             // We have reached the ore's horizontal column. Drop the old
             // corridor heading before starting a vertical staircase so a
             // chosen stair direction cannot poison the next horizontal route.
             routeDirection = null;
-            // Prefer mining an elevated ore from directly below. Do not jump
-            // into it: keep the player grounded and use the normal block hit.
-            if (tryMineElevatedTargetFromBelow(mc, bestOre)) return;
             digVerticalStep(mc, true, bestOre);
             return;
         }
@@ -439,10 +441,10 @@ public final class OreVisionAutoMiner {
 
 
     /**
-     * Tries to break an elevated target from below without jumping.
-     * Returns true when the target is in reach and the tick has been handled.
+     * Tries to mine the selected ore, or the safe block directly obstructing
+     * the sight line to it, whenever that block is within normal reach.
      */
-    private static boolean tryMineElevatedTargetFromBelow(Minecraft mc, BlockPos target) {
+    private static boolean tryMineTargetLine(Minecraft mc, BlockPos target) {
         if (target == null) return false;
         double distanceSqr = mc.player.distanceToSqr(
             target.getX() + 0.5D, target.getY() + 0.5D, target.getZ() + 0.5D);
@@ -453,15 +455,10 @@ public final class OreVisionAutoMiner {
         var hit = mc.player.pick(5.0D, 0.0F, false);
         if (hit instanceof net.minecraft.world.phys.BlockHitResult blockHit) {
             BlockPos hitPos = blockHit.getBlockPos();
-            if (hitPos.equals(target)) {
-                mineBlock(mc, target, blockHit.getDirection());
-                return true;
-            }
-            // Clear the block that actually obstructs the line to the ore.
-            BlockState obstruction = getBlockStateSafe(mc, hitPos);
-            if (!obstruction.isAir() && safeToMine(obstruction)
-                    && obstruction.getDestroySpeed(mc.level, hitPos) >= 0.0F
-                    && !obstruction.hasBlockEntity()) {
+            BlockState hitState = getBlockStateSafe(mc, hitPos);
+            if (!hitState.isAir() && safeToMine(hitState)
+                    && hitState.getDestroySpeed(mc.level, hitPos) >= 0.0F
+                    && !hitState.hasBlockEntity()) {
                 mineBlock(mc, hitPos, blockHit.getDirection());
                 return true;
             }
