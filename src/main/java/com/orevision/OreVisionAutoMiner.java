@@ -121,14 +121,18 @@ public final class OreVisionAutoMiner {
             return;
         }
         if (verticalDelta > 0) {
+            // We have reached the ore's horizontal column. Drop the old
+            // corridor heading before starting a vertical staircase so a
+            // chosen stair direction cannot poison the next horizontal route.
+            routeDirection = null;
             // Prefer mining an elevated ore from directly below. Do not jump
             // into it: keep the player grounded and use the normal block hit.
             if (tryMineElevatedTargetFromBelow(mc, bestOre)) return;
-            digVerticalStep(mc, true);
+            digVerticalStep(mc, true, bestOre);
             return;
         }
         if (verticalDelta < 0) {
-            digVerticalStep(mc, false);
+            digVerticalStep(mc, false, bestOre);
             return;
         }
 
@@ -464,19 +468,26 @@ public final class OreVisionAutoMiner {
         return false;
     }
 
-    private static void digVerticalStep(Minecraft mc, boolean upward) {
+    private static void digVerticalStep(Minecraft mc, boolean upward, BlockPos target) {
         BlockPos feet = mc.player.blockPosition();
         BlockPos obstruction;
         if (upward) {
             // Build a one-block staircase into solid terrain. Keep the block
             // at foot level as the step, clear the block above it, then walk
             // and jump onto that step. This avoids repeatedly jumping in place.
-            Direction stairDirection = routeDirection;
-            if (stairDirection == null || stairDirection.getAxis() == Direction.Axis.Y) {
-                float yaw = mc.player.getYRot();
-                stairDirection = Direction.fromYRot(yaw);
+            // Pick the staircase direction from the ore's horizontal offset.
+            // Never write this into routeDirection: that state belongs to the
+            // horizontal tunnel planner and must not be changed by a vertical step.
+            double targetDx = target == null ? 0.0D : target.getX() + 0.5D - mc.player.getX();
+            double targetDz = target == null ? 0.0D : target.getZ() + 0.5D - mc.player.getZ();
+            Direction stairDirection;
+            if (Math.abs(targetDx) > Math.abs(targetDz) && Math.abs(targetDx) > 0.15D) {
+                stairDirection = targetDx >= 0.0D ? Direction.EAST : Direction.WEST;
+            } else if (Math.abs(targetDz) > 0.15D) {
+                stairDirection = targetDz >= 0.0D ? Direction.SOUTH : Direction.NORTH;
+            } else {
+                stairDirection = Direction.fromYRot(mc.player.getYRot());
                 if (stairDirection.getAxis() == Direction.Axis.Y) stairDirection = Direction.SOUTH;
-                routeDirection = stairDirection;
             }
             BlockPos step = feet.relative(stairDirection);
             BlockPos clearance = step.above();
@@ -494,7 +505,6 @@ public final class OreVisionAutoMiner {
                     BlockState candidateState = getBlockStateSafe(mc, candidateStep);
                     if (safeToStand(candidateState)) {
                         stairDirection = candidate;
-                        routeDirection = candidate;
                         step = candidateStep;
                         clearance = step.above();
                         clearanceState = getBlockStateSafe(mc, clearance);
