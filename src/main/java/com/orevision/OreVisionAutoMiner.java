@@ -112,10 +112,14 @@ public final class OreVisionAutoMiner {
             + Math.pow(bestOre.getZ() + 0.5 - mc.player.getZ(), 2));
         aimAt(mc, bestOre.getX() + 0.5, bestOre.getY() + 0.5, bestOre.getZ() + 0.5);
 
-        // Resolve vertical displacement first, even when the target is close
-        // horizontally. Otherwise a nearby ore above/below can trap the miner
-        // in a horizontal corridor attempt.
+        // Reach the target's horizontal column before attempting a vertical
+        // transition. Digging upward from far away only clears the ceiling and
+        // makes the player jump in place without getting closer to the ore.
         int verticalDelta = bestOre.getY() - playerPos.getY();
+        if (horizontalDistance > 1.25D) {
+            digCorridor(mc, bestOre);
+            return;
+        }
         if (verticalDelta > 0) {
             digVerticalStep(mc, true);
             return;
