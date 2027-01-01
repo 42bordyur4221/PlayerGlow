@@ -330,53 +330,49 @@ public final class OreVisionAutoMiner {
 
         // Keep a cardinal route instead of walking diagonally between two
         // blocks. Finish the current axis before turning onto the next one.
-        // Re-evaluate the dominant remaining axis every tick. The previous
-        // "switch when aligned" state machine could switch X -> Z -> X on
-        // consecutive ticks whenever both coordinates were already aligned,
-        // making the player swivel and strafe in place while staring at walls.
-        routeDirection = Math.abs(dx) >= Math.abs(dz)
-            ? (dx >= 0 ? Direction.EAST : Direction.WEST)
-            : (dz >= 0 ? Direction.SOUTH : Direction.NORTH);
+        // Keep one route axis locked until it is reached. Switching to the
+        // dominant axis every tick caused direction ping-pong near corners.
+        // Do not strafe: turn to the next cardinal axis only after alignment,
+        // then walk straight down that lane.
+        if (Math.abs(dx) < 0.75D && Math.abs(dz) < 0.75D) {
+            routeDirection = null;
+            releaseMovement(mc);
+            releaseStrafe(mc);
+            stopBreaking(mc);
+            return;
+        }
+        if (routeDirection == null) {
+            routeDirection = Math.abs(dx) >= Math.abs(dz)
+                ? (dx >= 0.0D ? Direction.EAST : Direction.WEST)
+                : (dz >= 0.0D ? Direction.SOUTH : Direction.NORTH);
+        } else {
+            double activeError = routeDirection.getAxis() == Direction.Axis.X ? dx : dz;
+            double otherError = routeDirection.getAxis() == Direction.Axis.X ? dz : dx;
+            if (Math.abs(activeError) <= 0.75D && Math.abs(otherError) > 0.75D) {
+                routeDirection = routeDirection.getAxis() == Direction.Axis.X
+                    ? (otherError >= 0.0D ? Direction.SOUTH : Direction.NORTH)
+                    : (otherError >= 0.0D ? Direction.EAST : Direction.WEST);
+            } else if ((routeDirection == Direction.EAST && activeError < -0.75D)
+                    || (routeDirection == Direction.WEST && activeError > 0.75D)
+                    || (routeDirection == Direction.SOUTH && activeError < -0.75D)
+                    || (routeDirection == Direction.NORTH && activeError > 0.75D)) {
+                // We passed the waypoint. Re-plan from the current position
+                // instead of continuing to walk away from the target.
+                routeDirection = Math.abs(dx) >= Math.abs(dz)
+                    ? (dx >= 0.0D ? Direction.EAST : Direction.WEST)
+                    : (dz >= 0.0D ? Direction.SOUTH : Direction.NORTH);
+            }
+        }
         Direction direction = routeDirection;
+        if (direction == null) {
+            releaseMovement(mc);
+            stopBreaking(mc);
+            return;
+        }
         float tunnelYaw = direction.toYRot();
         mc.player.setYRot(tunnelYaw);
         mc.player.setYHeadRot(tunnelYaw);
         mc.player.setXRot(0.0F);
-
-        // A player hitbox is narrower than one block, but it must stay on the
-        // centerline. Strafe into the center of the current block lane first;
-        // only then advance, preventing diagonal clipping between two blocks.
-        // Lock the lane to the target block, not the player's current block.
-        // Using floor(player position) makes the desired center jump by a full
-        // block whenever the player crosses a block boundary, causing oscillation.
-        double desiredX = direction.getAxis() == Direction.Axis.Z
-            ? target.getX() + 0.5 - mc.player.getX() : 0.0;
-        double desiredZ = direction.getAxis() == Direction.Axis.X
-            ? target.getZ() + 0.5 - mc.player.getZ() : 0.0;
-        double yawRadians = Math.toRadians(tunnelYaw);
-        double leftX = Math.cos(yawRadians);
-        double leftZ = Math.sin(yawRadians);
-        double lateralError = desiredX * leftX + desiredZ * leftZ;
-
-        // Position-only steering avoids reversing direction from noisy velocity
-        // estimates before the player has actually reached the lane center.
-        // The wider dead zone prevents left/right key chatter.
-        if (Math.abs(lateralError) > 0.18D) {
-            stopBreaking(mc);
-            if (!controlsForward) {
-                wasForwardDown = mc.options.keyUp.isDown();
-                controlsForward = true;
-            }
-            mc.options.keyUp.setDown(false);
-            if (!controlsStrafe) {
-                wasLeftDown = mc.options.keyLeft.isDown();
-                wasRightDown = mc.options.keyRight.isDown();
-                controlsStrafe = true;
-            }
-            mc.options.keyLeft.setDown(lateralError > 0.0);
-            mc.options.keyRight.setDown(lateralError < 0.0);
-            return;
-        }
         releaseStrafe(mc);
 
         BlockPos feetBlock = mc.player.blockPosition().relative(direction);
