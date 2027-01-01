@@ -12,8 +12,8 @@ public final class OreVisionCombatScreen extends Screen {
     private static final String[] NAMES = {"KillAura", "AimAssist", "AutoClicker", "AutoShield", "AutoTotem", "AutoEat", "AutoHeal", "TargetHUD", "MobPriority"};
     private static final String[] IDS = {"killAura", "aimAssist", "autoClicker", "autoShield", "autoTotem", "autoEat", "autoHeal", "targetHud", "mobPriority"};
     private static final String[] DESCRIPTIONS = {
-        "Атакует выбранные цели в обычной досягаемости",
-        "Плавно помогает наводиться на цель",
+        "Атакует выбранные цели; на экстремуме дальность до 4,5 блока",
+        "Плавно и без резких рывков помогает наводиться",
         "Повторяет атаку, пока зажата кнопка мыши",
         "Поднимает щит при появлении угрозы",
         "Перемещает тотем в левую руку, если она свободна",
