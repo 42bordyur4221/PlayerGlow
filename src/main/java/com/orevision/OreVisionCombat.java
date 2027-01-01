@@ -128,7 +128,7 @@ public final class OreVisionCombat {
         int healSlot = autoHeal && self.getHealth() <= self.getMaxHealth() * (0.30F + autoHealLevel * 0.06F)
             ? findHotbarItem(self, Items.GOLDEN_APPLE) : -1;
         if (self.isUsingItem() && forcedUse) {
-            // Keep the use key held until eating or shielding has completed.
+            // Keep holding use while the selected food or shield is being used.
         } else if (healSlot >= 0) setUseKey(mc, healSlot);
         else if (foodSlot >= 0) setUseKey(mc, foodSlot);
         else if (shield) { mc.options.keyUse.setDown(true); forcedUse = true; }
@@ -137,18 +137,20 @@ public final class OreVisionCombat {
     }
 
     private static void releaseUse(Minecraft mc) {
-        if (forcedUse && mc.options != null) { mc.options.keyUse.setDown(false); forcedUse = false; }
+        if (forcedUse && mc.options != null) {
+            mc.options.keyUse.setDown(false);
+            forcedUse = false;
+            if (restoreSelected >= 0 && mc.player != null) mc.player.getInventory().selected = restoreSelected;
+            restoreSelected = -1;
+        }
     }
 
-    private static void useHotbarItem(Minecraft mc, int slot) {
+    private static void setUseKey(Minecraft mc, int slot) {
         if (mc.player == null || slot < 0) return;
-        int previous = mc.player.getInventory().selected;
+        if (!forcedUse) restoreSelected = mc.player.getInventory().selected;
         mc.player.getInventory().selected = slot;
         mc.options.keyUse.setDown(true);
-        mc.player.startUsingItem(InteractionHand.MAIN_HAND);
-        if (mc.player.getUseItemRemainingTicks() > 0 && !mc.player.getUseItem().isEmpty()) return;
-        mc.options.keyUse.setDown(false);
-        mc.player.getInventory().selected = previous;
+        forcedUse = true;
     }
 
     private static int findHotbarItem(Player player, net.minecraft.world.item.Item item) {
@@ -174,8 +176,10 @@ public final class OreVisionCombat {
         return mc.level.getEntitiesOfClass(LivingEntity.class, self.getBoundingBox().inflate(range),
             e -> e != self && e.isAlive() && !e.isSpectator() && e.isPickable() && self.distanceTo(e) <= range
                 && self.hasLineOfSight(e) && isAllowedTarget(e))
-            .stream().min(Comparator.comparingDouble((LivingEntity e) -> self.distanceToSqr(e))
-                .thenComparingInt(e -> mobPriority ? priority(e) : 0)).orElse(null);
+            .stream().min(mobPriority
+                ? Comparator.comparingInt((LivingEntity e) -> priority(e) * mobPriorityLevel)
+                    .thenComparingDouble((LivingEntity e) -> self.distanceToSqr(e))
+                : Comparator.comparingDouble((LivingEntity e) -> self.distanceToSqr(e))).orElse(null);
     }
 
     private static boolean isAllowedTarget(LivingEntity e) {
