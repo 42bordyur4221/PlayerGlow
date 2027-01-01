@@ -86,7 +86,7 @@ public final class OreVisionCombatScreen extends Screen {
         g.drawString(font,"Боевые ассистенты • независимая интенсивность 1–5",x+20,y+35,0xFFAAAAB4,false);
         g.drawString(font,"ОБЩИЙ ПРОФИЛЬ",x+20,y+62,0xFFAAAAB4,false);
         String[] preset={"Минимум","Слабый","Средний","Сильный","Экстрим"};
-        int pw=94;
+        int pw=76;
         for(int i=0;i<5;i++){
             int bx=x+160+i*(pw+5);
             OreVisionGlass.button(g,bx,y+56,pw,25,OreVisionCombat.globalPreset==i+1,0xFF9B8CFF);
@@ -129,8 +129,8 @@ public final class OreVisionCombatScreen extends Screen {
     @Override public boolean mouseClicked(double mx,double my,int button){
         if(button!=0)return super.mouseClicked(mx,my,button);
         int x=left(),y=top(),w=600,h=height<650?height-24:570,fy=y+h-38;
-        if(my>=y+56&&my<=y+81&&mx>=x+160&&mx<x+160+5*99){
-            int p=Mth.clamp((int)((mx-(x+160))/99)+1,1,5); OreVisionCombat.applyPreset(p); return true;
+        if(my>=y+56&&my<=y+81&&mx>=x+160&&mx<x+160+5*81){
+            int p=Mth.clamp((int)((mx-(x+160))/81)+1,1,5); OreVisionCombat.applyPreset(p); return true;
         }
         for(int i=0;i<NAMES.length;i++){
             int ry=rowY(i); if(ry+42>y+h-42)break;
