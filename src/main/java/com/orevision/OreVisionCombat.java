@@ -119,17 +119,17 @@ public final class OreVisionCombat {
         }
         boolean threat = mc.level.getEntitiesOfClass(LivingEntity.class, self.getBoundingBox().inflate(4.0 + autoShieldLevel))
             .stream().anyMatch(e -> e != self && e.isAlive() && (e instanceof Monster || e instanceof Player));
-        if (autoShield && threat && (self.getOffhandItem().is(Items.SHIELD) || self.getMainHandItem().is(Items.SHIELD))) {
-            mc.options.keyUse.setDown(true); forcedUse = true;
-        } else releaseUse(mc);
+        boolean shield = autoShield && threat && (self.getOffhandItem().is(Items.SHIELD) || self.getMainHandItem().is(Items.SHIELD));
+        int foodSlot = autoEat && self.getFoodData().getFoodLevel() <= 12 + autoEatLevel ? findHotbarItem(self, Items.COOKED_BEEF) : -1;
+        int healSlot = autoHeal && self.getHealth() <= self.getMaxHealth() * (0.30F + autoHealLevel * 0.06F)
+            ? findHotbarItem(self, Items.GOLDEN_APPLE) : -1;
+        if (self.isUsingItem() && forcedUse) {
+            // Keep the use key held until eating or shielding has completed.
+        } else if (healSlot >= 0) setUseKey(mc, healSlot);
+        else if (foodSlot >= 0) setUseKey(mc, foodSlot);
+        else if (shield) { mc.options.keyUse.setDown(true); forcedUse = true; }
+        else releaseUse(mc);
         if (autoTotem && self.getOffhandItem().isEmpty() && ticks - lastTotemSwapTick > 20) equipTotem(mc);
-        if (autoEat && self.getFoodData().getFoodLevel() <= 12 + autoEatLevel && findHotbarItem(self, Items.COOKED_BEEF) >= 0) {
-            useHotbarItem(mc, findHotbarItem(self, Items.COOKED_BEEF));
-        }
-        if (autoHeal && self.getHealth() <= self.getMaxHealth() * (0.30F + autoHealLevel * 0.06F)) {
-            int apple = findHotbarItem(self, Items.GOLDEN_APPLE);
-            if (apple >= 0) useHotbarItem(mc, apple);
-        }
     }
 
     private static void releaseUse(Minecraft mc) {
