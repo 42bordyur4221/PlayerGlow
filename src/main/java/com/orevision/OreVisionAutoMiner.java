@@ -398,8 +398,29 @@ public final class OreVisionAutoMiner {
         BlockPos headBlock = feetBlock.above();
         BlockState floorState = getBlockStateSafe(mc, feetBlock.below());
         if (!safeToStand(floorState)) {
-            abandonTarget(mc);
-            return;
+            // Permit a controlled one-block descent when the next cell has no
+            // floor at the current level but has a safe landing one block down.
+            // Previously this condition discarded the ore target immediately,
+            // so the miner could never follow a tunnel down a natural slope.
+            BlockState lowerLanding = getBlockStateSafe(mc, feetBlock.below(2));
+            boolean clearDrop = getBlockStateSafe(mc, feetBlock).isAir()
+                && getBlockStateSafe(mc, headBlock).isAir()
+                && safeToStand(lowerLanding);
+            if (!clearDrop) {
+                // If the preferred axis is blocked by a missing/unsafe floor,
+                // try the remaining target axis before abandoning the target.
+                double remaining = direction.getAxis() == Direction.Axis.X ? dz : dx;
+                if (Math.abs(remaining) > 0.75D) {
+                    routeDirection = direction.getAxis() == Direction.Axis.X
+                        ? (remaining >= 0.0D ? Direction.SOUTH : Direction.NORTH)
+                        : (remaining >= 0.0D ? Direction.EAST : Direction.WEST);
+                    stopBreaking(mc);
+                    releaseMovement(mc);
+                    return;
+                }
+                abandonTarget(mc);
+                return;
+            }
         }
 
         BlockPos obstruction = null;
