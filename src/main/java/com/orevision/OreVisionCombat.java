@@ -142,6 +142,7 @@ public final class OreVisionCombat {
     private static void releaseUse(Minecraft mc) {
         if (forcedUse && mc.options != null) {
             mc.options.keyUse.setDown(false);
+            if (mc.player != null && mc.player.isUsingItem() && mc.gameMode != null) mc.gameMode.releaseUsingItem(mc.player);
             forcedUse = false;
             if (restoreSelected >= 0 && mc.player != null) mc.player.getInventory().selected = restoreSelected;
             restoreSelected = -1;
@@ -152,6 +153,7 @@ public final class OreVisionCombat {
         if (mc.player == null || slot < 0) return;
         if (!forcedUse) restoreSelected = mc.player.getInventory().selected;
         mc.player.getInventory().selected = slot;
+        if (!mc.player.isUsingItem() && mc.gameMode != null) mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
         mc.options.keyUse.setDown(true);
         forcedUse = true;
     }
