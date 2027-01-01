@@ -371,12 +371,11 @@ public final class OreVisionAutoMiner {
         double leftX = Math.cos(yawRadians);
         double leftZ = Math.sin(yawRadians);
         double lateralError = desiredX * leftX + desiredZ * leftZ;
-        Vec3 velocity = mc.player.getDeltaMovement();
-        double lateralVelocity = velocity.x * leftX + velocity.z * leftZ;
-        // Predict where momentum will carry the player over the next few ticks.
-        // Steering against this predicted error brakes before crossing the lane.
-        double predictedLateralError = lateralError - lateralVelocity * 3.5D;
-        if (Math.abs(predictedLateralError) > 0.10D) {
+
+        // Position-only steering avoids reversing direction from noisy velocity
+        // estimates before the player has actually reached the lane center.
+        // The wider dead zone prevents left/right key chatter.
+        if (Math.abs(lateralError) > 0.18D) {
             stopBreaking(mc);
             if (!controlsForward) {
                 wasForwardDown = mc.options.keyUp.isDown();
@@ -388,8 +387,8 @@ public final class OreVisionAutoMiner {
                 wasRightDown = mc.options.keyRight.isDown();
                 controlsStrafe = true;
             }
-            mc.options.keyLeft.setDown(predictedLateralError > 0.0);
-            mc.options.keyRight.setDown(predictedLateralError < 0.0);
+            mc.options.keyLeft.setDown(lateralError > 0.0);
+            mc.options.keyRight.setDown(lateralError < 0.0);
             return;
         }
         releaseStrafe(mc);
