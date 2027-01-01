@@ -32,6 +32,8 @@ public final class OreVisionAutoMiner {
     private static boolean wasJumpDown;
     private static boolean controlsJump;
     private static boolean controlsStrafe;
+    private static boolean controlsAttack;
+    private static boolean wasAttackDown;
     private static boolean wasLeftDown;
     private static boolean wasRightDown;
     private static BlockPos routeTarget;
@@ -116,15 +118,15 @@ public final class OreVisionAutoMiner {
         // Reach the target's horizontal column before attempting a vertical
         // transition. Digging upward from far away only clears the ceiling and
         // makes the player jump in place without getting closer to the ore.
+        // Try the real crosshair line before corridor routing, so a reachable
+        // ore or safe obstruction is mined instead of being walked past.
+        if (tryMineTargetLine(mc, bestOre)) return;
+
         int verticalDelta = bestOre.getY() - playerPos.getY();
         if (horizontalDistance > 1.25D) {
             digCorridor(mc, bestOre);
             return;
         }
-        // Before routing around the tunnel, try the actual line of sight to
-        // the selected ore. If the ore or a safe obstruction is reachable,
-        // mine that exact block instead of walking past it.
-        if (tryMineTargetLine(mc, bestOre)) return;
 
         if (verticalDelta > 0) {
             // We have reached the ore's horizontal column. Drop the old
@@ -599,26 +601,30 @@ public final class OreVisionAutoMiner {
             return;
         }
         BlockState state = getBlockStateSafe(mc, pos);
-        if (state.isAir() || !safeToMine(state)) {
+        if (state.isAir() || !safeToMine(state)
+                || state.getDestroySpeed(mc.level, pos) < 0.0F || state.hasBlockEntity()) {
             stopBreaking(mc);
             return;
         }
         if (breakingPos == null || !breakingPos.equals(pos)) {
             stopBreaking(mc);
-            aimAt(mc, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
-            mc.gameMode.startDestroyBlock(pos, face);
             breakingPos = pos.immutable();
             breakingTicks = 0;
         } else {
             breakingTicks++;
             if (breakingTicks > 240) {
-                // A slow/unbreakable target should not poison the route state.
                 abandonTarget(mc);
                 return;
             }
-            aimAt(mc, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
-            mc.gameMode.continueDestroyBlock(pos, face);
         }
+        // Use vanilla's attack-key lifecycle so its normal input loop advances
+        // block-breaking progress and sends the expected interaction packets.
+        aimAt(mc, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
+        if (!controlsAttack) {
+            wasAttackDown = mc.options.keyAttack.isDown();
+            controlsAttack = true;
+        }
+        mc.options.keyAttack.setDown(true);
     }
 
     private static void aimAt(Minecraft mc, double x, double y, double z) {
@@ -643,6 +649,10 @@ public final class OreVisionAutoMiner {
 
     private static void stopBreaking(Minecraft mc) {
         if (mc.gameMode != null && breakingPos != null) mc.gameMode.stopDestroyBlock();
+        if (controlsAttack && mc.options != null) {
+            mc.options.keyAttack.setDown(wasAttackDown);
+            controlsAttack = false;
+        }
         breakingPos = null;
         breakingTicks = 0;
     }
