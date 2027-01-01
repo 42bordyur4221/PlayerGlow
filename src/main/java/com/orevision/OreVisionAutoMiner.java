@@ -131,6 +131,11 @@ public final class OreVisionAutoMiner {
         }
 
         if (verticalDelta > 0) {
+            // If the ore or a block directly between the player and the ore is
+            // already within vanilla reach, mine it first. This is essential for
+            // ores directly overhead: the staircase planner must not just jump
+            // beneath a block it could already break.
+            if (tryMineTargetLine(mc, bestOre)) return;
             // We have reached the ore's horizontal column. Drop the old
             // corridor heading before starting a vertical staircase so a
             // chosen stair direction cannot poison the next horizontal route.
@@ -381,12 +386,6 @@ public final class OreVisionAutoMiner {
     private static void digCorridor(Minecraft mc, BlockPos target) {
         double dx = target.getX() + 0.5 - mc.player.getX();
         double dz = target.getZ() + 0.5 - mc.player.getZ();
-        if (Math.abs(dx) < 0.75 && Math.abs(dz) < 0.75) {
-            releaseMovement(mc);
-            mineBlock(mc, target, Direction.UP);
-            return;
-        }
-
         // Keep a cardinal route instead of walking diagonally between two
         // blocks. Finish the current axis before turning onto the next one.
         // Keep one route axis locked until it is reached. Switching to the
@@ -407,7 +406,10 @@ public final class OreVisionAutoMiner {
         } else {
             double activeError = routeDirection.getAxis() == Direction.Axis.X ? dx : dz;
             double otherError = routeDirection.getAxis() == Direction.Axis.X ? dz : dx;
-            if (Math.abs(activeError) <= 0.90D && Math.abs(otherError) > 0.75D) {
+            // Use a narrow alignment window for turns. The previous overlapping
+            // thresholds let the route switch back immediately at corners,
+            // causing left-right oscillation and repeated missed turns.
+            if (Math.abs(activeError) <= 0.35D && Math.abs(otherError) > 0.85D) {
                 routeDirection = routeDirection.getAxis() == Direction.Axis.X
                     ? (otherError >= 0.0D ? Direction.SOUTH : Direction.NORTH)
                     : (otherError >= 0.0D ? Direction.EAST : Direction.WEST);
@@ -570,6 +572,27 @@ public final class OreVisionAutoMiner {
                 stairDirection = Direction.fromYRot(mc.player.getYRot());
                 if (stairDirection.getAxis() == Direction.Axis.Y) stairDirection = Direction.SOUTH;
             }
+            // First clear the block directly above the player, then the ceiling.
+            // Without this check the miner could keep jumping into its own roof
+            // and never make progress toward an elevated ore.
+            BlockPos currentHead = feet.above();
+            BlockPos currentCeiling = feet.above(2);
+            BlockState currentHeadState = getBlockStateSafe(mc, currentHead);
+            BlockState currentCeilingState = getBlockStateSafe(mc, currentCeiling);
+            BlockPos overheadObstruction = !currentHeadState.isAir() ? currentHead
+                : (!currentCeilingState.isAir() ? currentCeiling : null);
+            if (overheadObstruction != null) {
+                BlockState overheadState = getBlockStateSafe(mc, overheadObstruction);
+                if (!safeToMine(overheadState) || overheadState.getDestroySpeed(mc.level, overheadObstruction) < 0.0F
+                        || overheadState.hasBlockEntity()) {
+                    abandonTarget(mc);
+                    return;
+                }
+                releaseMovement(mc);
+                mineBlock(mc, overheadObstruction, Direction.DOWN);
+                return;
+            }
+
             BlockPos step = feet.relative(stairDirection);
             BlockPos clearance = step.above();
             BlockPos upperClearance = clearance.above();
@@ -602,10 +625,28 @@ public final class OreVisionAutoMiner {
                     }
                 }
                 if (!found) {
-                    // If the ore is already reachable, the below-target raycast
-                    // above will mine it; otherwise do not jump blindly upward.
-                    releaseMovement(mc);
-                    stopBreaking(mc);
+                    // No natural step is available in the four adjacent cells.
+                    // Do not spam jump in place: move toward the target-facing
+                    // side only if its feet/head cells are clear, then retry the
+                    // staircase search from the new block column.
+                    BlockPos forwardCell = feet.relative(stairDirection);
+                    BlockPos forwardHead = forwardCell.above();
+                    if (getBlockStateSafe(mc, forwardCell).isAir()
+                            && getBlockStateSafe(mc, forwardHead).isAir()
+                            && !isLava(getBlockStateSafe(mc, forwardCell.below()))) {
+                        stopBreaking(mc);
+                        mc.player.setYRot(stairDirection.toYRot());
+                        mc.player.setYHeadRot(stairDirection.toYRot());
+                        mc.player.setXRot(0.0F);
+                        if (!controlsForward) {
+                            wasForwardDown = mc.options.keyUp.isDown();
+                            controlsForward = true;
+                        }
+                        mc.options.keyUp.setDown(true);
+                    } else {
+                        releaseMovement(mc);
+                        stopBreaking(mc);
+                    }
                     return;
                 }
             }
