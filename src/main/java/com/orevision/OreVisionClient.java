@@ -70,7 +70,7 @@ public class OreVisionClient {
         @SubscribeEvent
         public static void onClientTick(ClientTickEvent.Post event) {
             Minecraft mc = Minecraft.getInstance();
-            OreVisionFreeCam.tick(mc);
+            OreVisionCombat.tick(mc);\n            OreVisionFreeCam.tick(mc);
             OreVisionFullBright.tick(mc);
             OreVisionFlyHack.tick(mc);
             while (OPEN_MENU.consumeClick()) {
