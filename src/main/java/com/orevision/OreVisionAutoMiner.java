@@ -121,6 +121,9 @@ public final class OreVisionAutoMiner {
             return;
         }
         if (verticalDelta > 0) {
+            // Prefer mining an elevated ore from directly below. Do not jump
+            // into it: keep the player grounded and use the normal block hit.
+            if (tryMineElevatedTargetFromBelow(mc, bestOre)) return;
             digVerticalStep(mc, true);
             return;
         }
@@ -430,25 +433,104 @@ public final class OreVisionAutoMiner {
     }
 
 
+    /**
+     * Tries to break an elevated target from below without jumping.
+     * Returns true when the target is in reach and the tick has been handled.
+     */
+    private static boolean tryMineElevatedTargetFromBelow(Minecraft mc, BlockPos target) {
+        if (target == null) return false;
+        double distanceSqr = mc.player.distanceToSqr(
+            target.getX() + 0.5D, target.getY() + 0.5D, target.getZ() + 0.5D);
+        if (distanceSqr > 25.0D) return false;
+
+        releaseMovement(mc);
+        aimAt(mc, target.getX() + 0.5D, target.getY() + 0.5D, target.getZ() + 0.5D);
+        var hit = mc.player.pick(5.0D, 0.0F, false);
+        if (hit instanceof net.minecraft.world.phys.BlockHitResult blockHit) {
+            BlockPos hitPos = blockHit.getBlockPos();
+            if (hitPos.equals(target)) {
+                mineBlock(mc, target, blockHit.getDirection());
+                return true;
+            }
+            // Clear the block that actually obstructs the line to the ore.
+            BlockState obstruction = getBlockStateSafe(mc, hitPos);
+            if (!obstruction.isAir() && safeToMine(obstruction)
+                    && obstruction.getDestroySpeed(mc.level, hitPos) >= 0.0F
+                    && !obstruction.hasBlockEntity()) {
+                mineBlock(mc, hitPos, blockHit.getDirection());
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static void digVerticalStep(Minecraft mc, boolean upward) {
         BlockPos feet = mc.player.blockPosition();
         BlockPos obstruction;
         if (upward) {
-            // Clear the block directly above the player's head so a normal jump
-            // can move the player into the next vertical level.
-            obstruction = feet.above(2);
-            BlockState state = getBlockStateSafe(mc, obstruction);
-            if (!state.isAir()) {
-                if (!safeToMine(state) || state.getDestroySpeed(mc.level, obstruction) < 0.0F
-                        || state.hasBlockEntity()) {
+            // Build a one-block staircase into solid terrain. Keep the block
+            // at foot level as the step, clear the block above it, then walk
+            // and jump onto that step. This avoids repeatedly jumping in place.
+            Direction stairDirection = routeDirection;
+            if (stairDirection == null || stairDirection.getAxis() == Direction.Axis.Y) {
+                float yaw = mc.player.getYRot();
+                stairDirection = Direction.fromYRot(yaw);
+                if (stairDirection.getAxis() == Direction.Axis.Y) stairDirection = Direction.SOUTH;
+                routeDirection = stairDirection;
+            }
+            BlockPos step = feet.relative(stairDirection);
+            BlockPos clearance = step.above();
+            BlockState stepState = getBlockStateSafe(mc, step);
+            BlockState clearanceState = getBlockStateSafe(mc, clearance);
+
+            if (!safeToStand(stepState)) {
+                // No natural step in this direction. Search the other three
+                // cardinal directions for a safe solid block to climb onto.
+                Direction[] alternatives = {Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST};
+                boolean found = false;
+                for (Direction candidate : alternatives) {
+                    if (candidate == stairDirection) continue;
+                    BlockPos candidateStep = feet.relative(candidate);
+                    BlockState candidateState = getBlockStateSafe(mc, candidateStep);
+                    if (safeToStand(candidateState)) {
+                        stairDirection = candidate;
+                        routeDirection = candidate;
+                        step = candidateStep;
+                        clearance = step.above();
+                        clearanceState = getBlockStateSafe(mc, clearance);
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found) {
+                    // If the ore is already reachable, the below-target raycast
+                    // above will mine it; otherwise do not jump blindly upward.
+                    releaseMovement(mc);
+                    stopBreaking(mc);
+                    return;
+                }
+            }
+
+            if (!clearanceState.isAir()) {
+                if (!safeToMine(clearanceState) || clearanceState.getDestroySpeed(mc.level, clearance) < 0.0F
+                        || clearanceState.hasBlockEntity()) {
                     abandonTarget(mc);
                     return;
                 }
                 releaseMovement(mc);
-                mineBlock(mc, obstruction, Direction.DOWN);
+                mineBlock(mc, clearance, Direction.DOWN);
                 return;
             }
+
             stopBreaking(mc);
+            mc.player.setYRot(stairDirection.toYRot());
+            mc.player.setYHeadRot(stairDirection.toYRot());
+            mc.player.setXRot(0.0F);
+            if (!controlsForward) {
+                wasForwardDown = mc.options.keyUp.isDown();
+                controlsForward = true;
+            }
+            mc.options.keyUp.setDown(true);
             if (!controlsJump) {
                 wasJumpDown = mc.options.keyJump.isDown();
                 controlsJump = true;
