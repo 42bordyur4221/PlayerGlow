@@ -116,7 +116,7 @@ public final class OreVisionCombat {
             mc.gameMode.attack(self, target);
             self.swing(InteractionHand.MAIN_HAND);
         } else if (autoClicker && mc.options.keyAttack.isDown() && mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit
-            && hit.getEntity() instanceof LivingEntity living && living.isAlive()
+            && hit.getEntity() instanceof LivingEntity living && living.isAlive() && isAllowedTarget(living)
             && self.distanceTo(living) <= 4.5 && self.getAttackStrengthScale(0.0F) >= 0.9F
             && ticks % Math.max(1, 7 - autoClickerLevel) == 0) {
             mc.gameMode.attack(self, living); self.swing(InteractionHand.MAIN_HAND);
@@ -213,7 +213,7 @@ public final class OreVisionCombat {
     @SubscribeEvent
     public static void onRenderGui(RenderGuiEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        if (!targetHud || mc.player == null || mc.level == null || mc.screen != null) return;
+        if (!combatEnabled || !targetHud || mc.player == null || mc.level == null || mc.screen != null) return;
         LivingEntity target = findTarget(mc, 8.0);
         if (target == null) return;
         GuiGraphics g = event.getGuiGraphics();
