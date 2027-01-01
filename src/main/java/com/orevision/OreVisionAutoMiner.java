@@ -330,27 +330,13 @@ public final class OreVisionAutoMiner {
 
         // Keep a cardinal route instead of walking diagonally between two
         // blocks. Finish the current axis before turning onto the next one.
-        if (routeDirection == null) {
-            routeDirection = Math.abs(dx) >= Math.abs(dz)
-                ? (dx >= 0 ? Direction.EAST : Direction.WEST)
-                : (dz >= 0 ? Direction.SOUTH : Direction.NORTH);
-        } else if ((routeDirection.getAxis() == Direction.Axis.X && Math.abs(dx) < 0.75)
-                || (routeDirection.getAxis() == Direction.Axis.Z && Math.abs(dz) < 0.75)) {
-            // The first axis is reached; turn only after the player is aligned
-            // with the target coordinate on that axis.
-            routeDirection = routeDirection.getAxis() == Direction.Axis.X
-                ? (dz >= 0 ? Direction.SOUTH : Direction.NORTH)
-                : (dx >= 0 ? Direction.EAST : Direction.WEST);
-        } else if ((routeDirection == Direction.EAST && dx < -0.75)
-                || (routeDirection == Direction.WEST && dx > 0.75)
-                || (routeDirection == Direction.SOUTH && dz < -0.75)
-                || (routeDirection == Direction.NORTH && dz > 0.75)) {
-            // If momentum/collision carries the player past the target, never
-            // keep walking away forever: reselect the closest remaining axis.
-            routeDirection = Math.abs(dx) >= Math.abs(dz)
-                ? (dx >= 0 ? Direction.EAST : Direction.WEST)
-                : (dz >= 0 ? Direction.SOUTH : Direction.NORTH);
-        }
+        // Re-evaluate the dominant remaining axis every tick. The previous
+        // "switch when aligned" state machine could switch X -> Z -> X on
+        // consecutive ticks whenever both coordinates were already aligned,
+        // making the player swivel and strafe in place while staring at walls.
+        routeDirection = Math.abs(dx) >= Math.abs(dz)
+            ? (dx >= 0 ? Direction.EAST : Direction.WEST)
+            : (dz >= 0 ? Direction.SOUTH : Direction.NORTH);
         Direction direction = routeDirection;
         float tunnelYaw = direction.toYRot();
         mc.player.setYRot(tunnelYaw);
