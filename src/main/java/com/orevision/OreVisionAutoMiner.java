@@ -51,10 +51,18 @@ public final class OreVisionAutoMiner {
         // Keep the selected position in a local snapshot and validate it before
         // any world lookup. A stale/null target must never reach Level#getBlockState.
         BlockPos currentTarget = bestOre;
-        if (currentTarget != null && (!mc.level.hasChunkAt(currentTarget)
-                || !isEnabledOre(getBlockStateSafe(mc, currentTarget).getBlock()))) {
-            bestOre = null;
-            stopBreaking(mc);
+        if (currentTarget != null) {
+            // Keep the lock if the target chunk is temporarily unavailable.
+            // Do not replace a valid target with a new scan while it is out of view.
+            if (!mc.level.hasChunkAt(currentTarget)) {
+                stopBreaking(mc);
+                releaseMovement(mc);
+                return;
+            }
+            if (!isEnabledOre(getBlockStateSafe(mc, currentTarget).getBlock())) {
+                bestOre = null;
+                stopBreaking(mc);
+            }
         }
         if (bestOre == null && !scanning && scanCooldown == 0) beginScan(mc);
 
@@ -78,6 +86,19 @@ public final class OreVisionAutoMiner {
             + Math.pow(bestOre.getZ() + 0.5 - mc.player.getZ(), 2));
         aimAt(mc, bestOre.getX() + 0.5, bestOre.getY() + 0.5, bestOre.getZ() + 0.5);
 
+        // Resolve vertical displacement first, even when the target is close
+        // horizontally. Otherwise a nearby ore above/below can trap the miner
+        // in a horizontal corridor attempt.
+        int verticalDelta = bestOre.getY() - playerPos.getY();
+        if (verticalDelta > 1) {
+            digVerticalStep(mc, true);
+            return;
+        }
+        if (verticalDelta < -1) {
+            digVerticalStep(mc, false);
+            return;
+        }
+
         if (horizontalDistance <= 4.5) {
             releaseMovement(mc);
             var hit = mc.player.pick(5.0D, 0.0F, false);
@@ -92,19 +113,6 @@ public final class OreVisionAutoMiner {
                 stopBreaking(mc);
                 scanCooldown = 2;
             }
-            return;
-        }
-
-        // Handle vertical targets before continuing the horizontal tunnel.
-        // Ascend one block at a time by clearing the ceiling and jumping;
-        // descend one block at a time by opening the floor over a safe landing.
-        int verticalDelta = bestOre.getY() - playerPos.getY();
-        if (verticalDelta > 1) {
-            digVerticalStep(mc, true);
-            return;
-        }
-        if (verticalDelta < -1) {
-            digVerticalStep(mc, false);
             return;
         }
         digCorridor(mc, bestOre);
