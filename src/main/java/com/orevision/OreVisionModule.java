@@ -7,7 +7,7 @@ import java.util.function.Supplier;
 
 /** A registered OreVision feature with its own state, category and optional hotkey. */
 public final class OreVisionModule {
-    public enum Category { VISUALS, WORLD, PLAYER, MOVEMENT, HUD, MISC }
+    public enum Category { COMBAT, VISUALS, WORLD, PLAYER, MOVEMENT, HUD, MISC }
 
     private final String id;
     private final String name;
