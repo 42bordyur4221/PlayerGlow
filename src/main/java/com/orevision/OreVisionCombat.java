@@ -131,7 +131,7 @@ public final class OreVisionCombat {
             // Keep holding use while the selected food or shield is being used.
         } else if (healSlot >= 0) setUseKey(mc, healSlot);
         else if (foodSlot >= 0) setUseKey(mc, foodSlot);
-        else if (shield) { mc.options.keyUse.setDown(true); forcedUse = true; }
+        else if (shield) {\n            if (!self.isUsingItem()) mc.gameMode.useItem(self, self.getOffhandItem().is(Items.SHIELD) ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);\n            mc.options.keyUse.setDown(true); forcedUse = true;\n        }
         else releaseUse(mc);
         if (autoTotem && self.getOffhandItem().isEmpty() && ticks - lastTotemSwapTick > Math.max(5, 25 - autoTotemLevel * 4)) equipTotem(mc);
     }
