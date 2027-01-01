@@ -25,6 +25,9 @@ public final class OreVisionAutoMiner {
     private static double bestDistance = Double.MAX_VALUE;
     private static boolean scanning;
     private static int scanCooldown;
+    private static int scanRadius;
+    private static int scanVertical;
+    private static boolean scanningWide;
     private static BlockPos breakingPos;
     private static int breakingTicks;
     private static boolean wasForwardDown;
@@ -229,26 +232,75 @@ public final class OreVisionAutoMiner {
     }
 
     private static void finishPickup(Minecraft mc) {
+        BlockPos mined = pickupOrigin;
         pickupOrigin = null;
         pickupTicks = 0;
         pickupMissingTicks = 0;
         releaseMovement(mc);
         stopBreaking(mc);
-        scanCooldown = 2;
+
+        // Work the same vein before starting another wide-area search.
+        BlockPos nearby = findNearbyOre(mc, mined, 6);
+        if (nearby != null) {
+            bestOre = nearby;
+            bestDistance = mc.player.blockPosition().distToCenterSqr(
+                nearby.getX(), nearby.getY(), nearby.getZ());
+            scanning = false;
+            routeTarget = null;
+            routeDirection = null;
+            scanCooldown = 0;
+        } else {
+            scanCooldown = 2;
+        }
+    }
+
+    private static BlockPos findNearbyOre(Minecraft mc, BlockPos origin, int radius) {
+        if (mc == null || mc.level == null || origin == null) return null;
+        BlockPos nearest = null;
+        double nearestDistance = Double.MAX_VALUE;
+        int r2 = radius * radius;
+        for (int x = -radius; x <= radius; x++) {
+            for (int y = -radius; y <= radius; y++) {
+                for (int z = -radius; z <= radius; z++) {
+                    if (x * x + y * y + z * z > r2) continue;
+                    BlockPos pos = origin.offset(x, y, z);
+                    if (!mc.level.hasChunkAt(pos)) continue;
+                    if (!isEnabledOre(getBlockStateSafe(mc, pos).getBlock())) continue;
+                    double distance = mc.player.blockPosition().distToCenterSqr(
+                        pos.getX(), pos.getY(), pos.getZ());
+                    if (distance < nearestDistance) {
+                        nearestDistance = distance;
+                        nearest = pos.immutable();
+                    }
+                }
+            }
+        }
+        return nearest;
     }
 
     private static void beginScan(Minecraft mc) {
         scanOrigin = mc.player.blockPosition();
-        int range = Math.max(8, Math.min(48, OreVisionConfig.autoMinerRange));
-        scanX = scanOrigin.getX() - range;
-        scanZ = scanOrigin.getZ() - range;
-        scanY = Math.max(mc.level.getMinBuildHeight(), scanOrigin.getY() - VERTICAL_SCAN);
-        scanMaxY = Math.min(mc.level.getMaxBuildHeight(), scanOrigin.getY() + VERTICAL_SCAN + 1);
-        scanMaxX = scanOrigin.getX() + range;
-        scanMaxZ = scanOrigin.getZ() + range;
+        // Search a compact area first so nearby veins always beat distant ores.
+        // The local cube fits inside one scan budget; only if it is empty do we
+        // expand to the configured radius and full vertical range.
+        scanRadius = 8;
+        scanVertical = 8;
+        scanningWide = false;
+        configureScanBounds(mc, scanRadius, scanVertical);
         bestOre = null;
         bestDistance = Double.MAX_VALUE;
         scanning = true;
+    }
+
+    private static void configureScanBounds(Minecraft mc, int radius, int vertical) {
+        scanRadius = radius;
+        scanVertical = vertical;
+        scanX = scanOrigin.getX() - radius;
+        scanZ = scanOrigin.getZ() - radius;
+        scanY = Math.max(mc.level.getMinBuildHeight(), scanOrigin.getY() - vertical);
+        scanMaxY = Math.min(mc.level.getMaxBuildHeight(), scanOrigin.getY() + vertical + 1);
+        scanMaxX = scanOrigin.getX() + radius;
+        scanMaxZ = scanOrigin.getZ() + radius;
     }
 
     private static void advanceScan(Minecraft mc) {
@@ -258,10 +310,16 @@ public final class OreVisionAutoMiner {
             return;
         }
         int processed = 0;
-        int range = Math.max(8, Math.min(48, OreVisionConfig.autoMinerRange));
-        int rangeSquared = range * range;
+        int rangeSquared = scanRadius * scanRadius;
         while (scanning && processed < SCAN_BUDGET) {
             if (scanX > scanMaxX) {
+                if (!scanningWide && bestOre == null) {
+                    int range = Math.max(8, Math.min(48, OreVisionConfig.autoMinerRange));
+                    scanningWide = true;
+                    configureScanBounds(mc, range, VERTICAL_SCAN);
+                    rangeSquared = range * range;
+                    continue;
+                }
                 scanning = false;
                 scanCooldown = 30;
                 break;
@@ -272,12 +330,11 @@ public final class OreVisionAutoMiner {
                 BlockPos pos = new BlockPos(scanX, scanY, scanZ);
                 if (pos != null && mc.level.hasChunkAt(pos)) {
                     Block block = getBlockStateSafe(mc, pos).getBlock();
-                    if (isEnabledOre(block) && bestOre == null) {
-                        // Lock the first valid candidate for this scan cycle.
-                        // Replacing it while the player is already walking caused
-                        // route resets and direction changes mid-tunnel.
+                    if (isEnabledOre(block)) {
+                        // Compare every candidate in the local search area; the
+                        // first block in scan order is not necessarily nearby.
                         double distance = scanOrigin.distToCenterSqr(pos.getX(), pos.getY(), pos.getZ());
-                        if (distance > 2.0) {
+                        if (distance > 2.0 && distance < bestDistance) {
                             bestDistance = distance;
                             bestOre = pos.immutable();
                         }
@@ -349,7 +406,7 @@ public final class OreVisionAutoMiner {
         } else {
             double activeError = routeDirection.getAxis() == Direction.Axis.X ? dx : dz;
             double otherError = routeDirection.getAxis() == Direction.Axis.X ? dz : dx;
-            if (Math.abs(activeError) <= 0.75D && Math.abs(otherError) > 0.75D) {
+            if (Math.abs(activeError) <= 0.90D && Math.abs(otherError) > 0.75D) {
                 routeDirection = routeDirection.getAxis() == Direction.Axis.X
                     ? (otherError >= 0.0D ? Direction.SOUTH : Direction.NORTH)
                     : (otherError >= 0.0D ? Direction.EAST : Direction.WEST);
@@ -492,8 +549,10 @@ public final class OreVisionAutoMiner {
             }
             BlockPos step = feet.relative(stairDirection);
             BlockPos clearance = step.above();
+            BlockPos upperClearance = clearance.above();
             BlockState stepState = getBlockStateSafe(mc, step);
             BlockState clearanceState = getBlockStateSafe(mc, clearance);
+            BlockState upperClearanceState = getBlockStateSafe(mc, upperClearance);
 
             if (!safeToStand(stepState)) {
                 // No natural step in this direction. Search the other three
@@ -508,7 +567,9 @@ public final class OreVisionAutoMiner {
                         stairDirection = candidate;
                         step = candidateStep;
                         clearance = step.above();
+                        upperClearance = clearance.above();
                         clearanceState = getBlockStateSafe(mc, clearance);
+                        upperClearanceState = getBlockStateSafe(mc, upperClearance);
                         found = true;
                         break;
                     }
@@ -522,14 +583,17 @@ public final class OreVisionAutoMiner {
                 }
             }
 
-            if (!clearanceState.isAir()) {
-                if (!safeToMine(clearanceState) || clearanceState.getDestroySpeed(mc.level, clearance) < 0.0F
-                        || clearanceState.hasBlockEntity()) {
+            BlockPos blockedHeadroom = !clearanceState.isAir() ? clearance
+                : (!upperClearanceState.isAir() ? upperClearance : null);
+            if (blockedHeadroom != null) {
+                BlockState blockedState = getBlockStateSafe(mc, blockedHeadroom);
+                if (!safeToMine(blockedState) || blockedState.getDestroySpeed(mc.level, blockedHeadroom) < 0.0F
+                        || blockedState.hasBlockEntity()) {
                     abandonTarget(mc);
                     return;
                 }
                 releaseMovement(mc);
-                mineBlock(mc, clearance, Direction.DOWN);
+                mineBlock(mc, blockedHeadroom, Direction.DOWN);
                 return;
             }
 
