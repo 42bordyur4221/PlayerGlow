@@ -94,9 +94,10 @@ public final class OreVisionAutoMiner {
 
         if (scanning) {
             advanceScan(mc);
-            // Do not start walking toward a provisional target while the scan is
-            // still running: later scan slices could otherwise replace it mid-route.
-            if (scanning) {
+            // Start moving as soon as the first eligible ore is found. Keep
+            // scanning in the background and let a closer candidate replace
+            // the provisional target; routeTarget is reset when that happens.
+            if (bestOre == null) {
                 releaseMovement(mc);
                 return;
             }
