@@ -29,6 +29,11 @@ public final class OreVisionAutoMiner {
     private static boolean controlsForward;
     private static boolean wasJumpDown;
     private static boolean controlsJump;
+    private static boolean controlsStrafe;
+    private static boolean wasLeftDown;
+    private static boolean wasRightDown;
+    private static BlockPos routeTarget;
+    private static Direction routeDirection;
 
     private OreVisionAutoMiner() {}
 
@@ -51,6 +56,13 @@ public final class OreVisionAutoMiner {
         // Keep the selected position in a local snapshot and validate it before
         // any world lookup. A stale/null target must never reach Level#getBlockState.
         BlockPos currentTarget = bestOre;
+        if (currentTarget == null) {
+            routeTarget = null;
+            routeDirection = null;
+        } else if (!currentTarget.equals(routeTarget)) {
+            routeTarget = currentTarget.immutable();
+            routeDirection = null;
+        }
         if (currentTarget != null) {
             // Keep the lock if the target chunk is temporarily unavailable.
             // Do not replace a valid target with a new scan while it is out of view.
@@ -201,18 +213,61 @@ public final class OreVisionAutoMiner {
     }
 
     private static void digCorridor(Minecraft mc, BlockPos target) {
-        Vec3 delta = new Vec3(target.getX() + 0.5 - mc.player.getX(), 0,
-            target.getZ() + 0.5 - mc.player.getZ());
-        if (delta.lengthSqr() < 0.01) {
-            mineBlock(mc, target, Direction.NORTH);
+        double dx = target.getX() + 0.5 - mc.player.getX();
+        double dz = target.getZ() + 0.5 - mc.player.getZ();
+        if (Math.abs(dx) < 0.75 && Math.abs(dz) < 0.75) {
+            releaseMovement(mc);
+            mineBlock(mc, target, Direction.UP);
             return;
         }
-        Vec3 directionVector = delta.normalize();
-        Direction direction = Direction.getNearest(directionVector.x, 0, directionVector.z);
+
+        // Keep a cardinal route instead of walking diagonally between two
+        // blocks. Finish the current axis before turning onto the next one.
+        if (routeDirection == null) {
+            routeDirection = Math.abs(dx) >= Math.abs(dz)
+                ? (dx >= 0 ? Direction.EAST : Direction.WEST)
+                : (dz >= 0 ? Direction.SOUTH : Direction.NORTH);
+        } else if ((routeDirection.getAxis() == Direction.Axis.X && Math.abs(dx) < 0.75)
+                || (routeDirection.getAxis() == Direction.Axis.Z && Math.abs(dz) < 0.75)) {
+            routeDirection = routeDirection.getAxis() == Direction.Axis.X
+                ? (dz >= 0 ? Direction.SOUTH : Direction.NORTH)
+                : (dx >= 0 ? Direction.EAST : Direction.WEST);
+        }
+        Direction direction = routeDirection;
         float tunnelYaw = direction.toYRot();
         mc.player.setYRot(tunnelYaw);
         mc.player.setYHeadRot(tunnelYaw);
         mc.player.setXRot(0.0F);
+
+        // A player hitbox is narrower than one block, but it must stay on the
+        // centerline. Strafe into the center of the current block lane first;
+        // only then advance, preventing diagonal clipping between two blocks.
+        double desiredX = direction.getAxis() == Direction.Axis.Z
+            ? Math.floor(mc.player.getX()) + 0.5 - mc.player.getX() : 0.0;
+        double desiredZ = direction.getAxis() == Direction.Axis.X
+            ? Math.floor(mc.player.getZ()) + 0.5 - mc.player.getZ() : 0.0;
+        double yawRadians = Math.toRadians(tunnelYaw);
+        double leftX = Math.cos(yawRadians);
+        double leftZ = Math.sin(yawRadians);
+        double lateralError = desiredX * leftX + desiredZ * leftZ;
+        if (Math.abs(lateralError) > 0.075) {
+            stopBreaking(mc);
+            if (!controlsForward) {
+                wasForwardDown = mc.options.keyUp.isDown();
+                controlsForward = true;
+            }
+            mc.options.keyUp.setDown(false);
+            if (!controlsStrafe) {
+                wasLeftDown = mc.options.keyLeft.isDown();
+                wasRightDown = mc.options.keyRight.isDown();
+                controlsStrafe = true;
+            }
+            mc.options.keyLeft.setDown(lateralError > 0.0);
+            mc.options.keyRight.setDown(lateralError < 0.0);
+            return;
+        }
+        releaseStrafe(mc);
+
         BlockPos feetBlock = mc.player.blockPosition().relative(direction);
         BlockPos headBlock = feetBlock.above();
         BlockState floorState = getBlockStateSafe(mc, feetBlock.below());
@@ -244,6 +299,14 @@ public final class OreVisionAutoMiner {
             controlsForward = true;
         }
         mc.options.keyUp.setDown(true);
+    }
+
+    private static void releaseStrafe(Minecraft mc) {
+        if (controlsStrafe) {
+            mc.options.keyLeft.setDown(wasLeftDown);
+            mc.options.keyRight.setDown(wasRightDown);
+            controlsStrafe = false;
+        }
     }
 
 
@@ -363,6 +426,7 @@ public final class OreVisionAutoMiner {
     }
 
     private static void releaseMovement(Minecraft mc) {
+        releaseStrafe(mc);
         if (controlsForward) {
             mc.options.keyUp.setDown(wasForwardDown);
             controlsForward = false;
