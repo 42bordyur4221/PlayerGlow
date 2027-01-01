@@ -558,6 +558,24 @@ public final class OreVisionAutoMiner {
             abandonTarget(mc);
             return;
         }
+        // First look for a previously cleared staircase step in the direction
+        // of the lower ore. The destination is one block lower, with two clear
+        // body blocks and a solid landing. Walk down it instead of treating the
+        // missing floor as a dangerous hole.
+        Direction stairDown = findSafeDownStep(mc, feet, target);
+        if ( (stairDown != null) ) {
+            stopBreaking(mc);
+            mc.player.setYRot(stairDown.toYRot());
+            mc.player.setYHeadRot(stairDown.toYRot());
+            mc.player.setXRot(0.0F);
+            if (!controlsForward) {
+                wasForwardDown = mc.options.keyUp.isDown();
+                controlsForward = true;
+            }
+            mc.options.keyUp.setDown(true);
+            return;
+        }
+
         BlockState floorState = getBlockStateSafe(mc, obstruction);
         if (!floorState.isAir()) {
             if (!safeToMine(floorState) || floorState.getDestroySpeed(mc.level, obstruction) < 0.0F
@@ -568,9 +586,52 @@ public final class OreVisionAutoMiner {
             releaseMovement(mc);
             mineBlock(mc, obstruction, Direction.UP);
         } else {
+            // The floor was already removed by this miner. The landing was
+            // validated above, so release controls and let normal gravity carry
+            // the player down one block; do not abandon the target.
             stopBreaking(mc);
             releaseMovement(mc);
         }
+    }
+
+
+    /** Finds an already dug one-block staircase step leading toward a lower target. */
+    private static Direction findSafeDownStep(Minecraft mc, BlockPos feet, BlockPos target) {
+        if (mc == null || mc.player == null || feet == null || target == null) return null;
+        double dx = target.getX() + 0.5D - mc.player.getX();
+        double dz = target.getZ() + 0.5D - mc.player.getZ();
+        Direction preferred = null;
+        if (Math.abs(dx) > Math.abs(dz) && Math.abs(dx) > 0.15D) {
+            preferred = dx >= 0.0D ? Direction.EAST : Direction.WEST;
+        } else if (Math.abs(dz) > 0.15D) {
+            preferred = dz >= 0.0D ? Direction.SOUTH : Direction.NORTH;
+        } else if (routeDirection != null && routeDirection.getAxis() != Direction.Axis.Y) {
+            preferred = routeDirection;
+        } else {
+            Direction facing = Direction.fromYRot(mc.player.getYRot());
+            if (facing.getAxis() != Direction.Axis.Y) preferred = facing;
+        }
+
+        Direction[] order = {preferred, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST};
+        for (int i = 0; i < order.length; i++) {
+            Direction direction = order[i];
+            if (direction == null) continue;
+            boolean duplicate = false;
+            for (int j = 0; j < i; j++) {
+                if (order[j] == direction) { duplicate = true; break; }
+            }
+            if (duplicate) continue;
+
+            BlockPos lowerFeet = feet.relative(direction).below();
+            BlockPos lowerHead = lowerFeet.above();
+            BlockPos lowerFloor = lowerFeet.below();
+            if (getBlockStateSafe(mc, lowerFeet).isAir()
+                    && getBlockStateSafe(mc, lowerHead).isAir()
+                    && safeToStand(getBlockStateSafe(mc, lowerFloor))) {
+                return direction;
+            }
+        }
+        return null;
     }
 
     private static boolean safeToStand(BlockState state) {
