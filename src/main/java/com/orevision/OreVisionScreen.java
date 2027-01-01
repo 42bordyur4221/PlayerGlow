@@ -33,7 +33,7 @@ public class OreVisionScreen extends Screen {
     };
 
     private final int[] scroll = new int[5];
-    private final boolean[] expanded = new boolean[12];
+    private final boolean[] expanded = new boolean[13];
     private String search = "";
     private boolean searchFocused;
     private String draggingSpeedModule = null;
