@@ -9,6 +9,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -436,6 +437,28 @@ public final class OreVisionAutoMiner {
         BlockPos feetBlock = mc.player.blockPosition().relative(direction);
         BlockPos headBlock = feetBlock.above();
         BlockState floorState = getBlockStateSafe(mc, feetBlock.below());
+        // Lava is a hard navigation hazard: never walk into it or attempt to mine it.
+        // If the current corridor axis is unsafe, take the remaining cardinal axis
+        // first; the route planner will return to the target axis after alignment.
+        boolean lavaAhead = isLava(getBlockStateSafe(mc, feetBlock))
+            || isLava(getBlockStateSafe(mc, headBlock))
+            || isLava(getBlockStateSafe(mc, headBlock.above()))
+            || isLava(floorState);
+        if (lavaAhead) {
+            double remaining = direction.getAxis() == Direction.Axis.X ? dz : dx;
+            if (Math.abs(remaining) > 0.75D) {
+                routeDirection = direction.getAxis() == Direction.Axis.X
+                    ? (remaining >= 0.0D ? Direction.SOUTH : Direction.NORTH)
+                    : (remaining >= 0.0D ? Direction.EAST : Direction.WEST);
+                stopBreaking(mc);
+                releaseMovement(mc);
+            } else {
+                // No second target axis is available for a safe detour. Skip this
+                // ore rather than risk walking into a lava pocket.
+                abandonTarget(mc);
+            }
+            return;
+        }
         if (!safeToStand(floorState)) {
             // Permit a controlled one-block descent when the next cell has no
             // floor at the current level but has a safe landing one block down.
@@ -554,7 +577,7 @@ public final class OreVisionAutoMiner {
             BlockState clearanceState = getBlockStateSafe(mc, clearance);
             BlockState upperClearanceState = getBlockStateSafe(mc, upperClearance);
 
-            if (!safeToStand(stepState)) {
+            if (!safeToStand(stepState) || isLava(clearanceState) || isLava(upperClearanceState)) {
                 // No natural step in this direction. Search the other three
                 // cardinal directions for a safe solid block to climb onto.
                 Direction[] alternatives = {Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST};
@@ -563,7 +586,11 @@ public final class OreVisionAutoMiner {
                     if (candidate == stairDirection) continue;
                     BlockPos candidateStep = feet.relative(candidate);
                     BlockState candidateState = getBlockStateSafe(mc, candidateStep);
-                    if (safeToStand(candidateState)) {
+                    BlockPos candidateClearance = candidateStep.above();
+                    BlockPos candidateUpperClearance = candidateClearance.above();
+                    if (safeToStand(candidateState)
+                            && !isLava(getBlockStateSafe(mc, candidateClearance))
+                            && !isLava(getBlockStateSafe(mc, candidateUpperClearance))) {
                         stairDirection = candidate;
                         step = candidateStep;
                         clearance = step.above();
@@ -697,6 +724,10 @@ public final class OreVisionAutoMiner {
             }
         }
         return null;
+    }
+
+    private static boolean isLava(BlockState state) {
+        return state != null && state.getFluidState().is(FluidTags.LAVA);
     }
 
     private static boolean safeToStand(BlockState state) {
