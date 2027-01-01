@@ -4,6 +4,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -34,6 +36,9 @@ public final class OreVisionAutoMiner {
     private static boolean wasRightDown;
     private static BlockPos routeTarget;
     private static Direction routeDirection;
+    private static BlockPos pickupOrigin;
+    private static int pickupTicks;
+    private static int pickupMissingTicks;
 
     private OreVisionAutoMiner() {}
 
@@ -71,10 +76,19 @@ public final class OreVisionAutoMiner {
                 releaseMovement(mc);
                 return;
             }
-            if (!isEnabledOre(getBlockStateSafe(mc, currentTarget).getBlock())) {
+            BlockState targetState = getBlockStateSafe(mc, currentTarget);
+            if (targetState.isAir()) {
+                beginPickup(currentTarget);
+                bestOre = null;
+                stopBreaking(mc);
+            } else if (!isEnabledOre(targetState.getBlock())) {
                 bestOre = null;
                 stopBreaking(mc);
             }
+        }
+        if (pickupOrigin != null) {
+            tickPickup(mc);
+            return;
         }
         if (bestOre == null && !scanning && scanCooldown == 0) beginScan(mc);
 
@@ -121,13 +135,92 @@ public final class OreVisionAutoMiner {
                 digCorridor(mc, bestOre);
             }
             if (bestOre != null && getBlockStateSafe(mc, bestOre).isAir()) {
+                beginPickup(bestOre);
                 bestOre = null;
                 stopBreaking(mc);
-                scanCooldown = 2;
             }
             return;
         }
         digCorridor(mc, bestOre);
+    }
+
+
+    private static void beginPickup(BlockPos minedOre) {
+        if (minedOre == null) return;
+        pickupOrigin = minedOre.immutable();
+        pickupTicks = 0;
+        pickupMissingTicks = 0;
+        scanning = false;
+        routeTarget = null;
+        routeDirection = null;
+    }
+
+    /** Walks into the freshly mined block to collect its drops normally. */
+    private static void tickPickup(Minecraft mc) {
+        if (pickupOrigin == null || mc.player == null || mc.level == null) return;
+        pickupTicks++;
+        if (pickupTicks > 100) {
+            finishPickup(mc);
+            return;
+        }
+
+        AABB searchBox = new AABB(pickupOrigin).inflate(4.0D, 3.0D, 4.0D);
+        ItemEntity nearest = null;
+        double nearestDistance = Double.MAX_VALUE;
+        for (ItemEntity item : mc.level.getEntitiesOfClass(ItemEntity.class, searchBox)) {
+            if (item.isRemoved() || !item.isAlive()) continue;
+            double fromOre = item.distanceToSqr(
+                pickupOrigin.getX() + 0.5D, pickupOrigin.getY() + 0.5D, pickupOrigin.getZ() + 0.5D);
+            if (fromOre > 16.0D) continue;
+            double distance = mc.player.distanceToSqr(item);
+            if (distance < nearestDistance) {
+                nearestDistance = distance;
+                nearest = item;
+            }
+        }
+
+        if (nearest == null) {
+            pickupMissingTicks++;
+            releaseMovement(mc);
+            stopBreaking(mc);
+            if (pickupMissingTicks >= 8) finishPickup(mc);
+            return;
+        }
+
+        pickupMissingTicks = 0;
+        if (Math.sqrt(nearestDistance) <= 1.15D) {
+            releaseMovement(mc);
+            stopBreaking(mc);
+            if (pickupTicks >= 12) finishPickup(mc);
+            return;
+        }
+
+        aimAt(mc, nearest.getX(), nearest.getY() + 0.15D, nearest.getZ());
+        stopBreaking(mc);
+        if (nearest.getY() > mc.player.getY() + 0.8D) {
+            if (!controlsJump) {
+                wasJumpDown = mc.options.keyJump.isDown();
+                controlsJump = true;
+            }
+            mc.options.keyJump.setDown(true);
+        } else if (controlsJump) {
+            mc.options.keyJump.setDown(wasJumpDown);
+            controlsJump = false;
+        }
+        if (!controlsForward) {
+            wasForwardDown = mc.options.keyUp.isDown();
+            controlsForward = true;
+        }
+        mc.options.keyUp.setDown(true);
+    }
+
+    private static void finishPickup(Minecraft mc) {
+        pickupOrigin = null;
+        pickupTicks = 0;
+        pickupMissingTicks = 0;
+        releaseMovement(mc);
+        stopBreaking(mc);
+        scanCooldown = 2;
     }
 
     private static void beginScan(Minecraft mc) {
@@ -469,6 +562,9 @@ public final class OreVisionAutoMiner {
         releaseMovement(mc);
         scanning = false;
         bestOre = null;
+        pickupOrigin = null;
+        pickupTicks = 0;
+        pickupMissingTicks = 0;
         scanCooldown = 0;
     }
 }
