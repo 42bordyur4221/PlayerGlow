@@ -110,7 +110,7 @@ public final class OreVisionCombat {
             releaseUse(mc); return;
         }
         Player self = mc.player;
-        LivingEntity target = findTarget(mc, killAura ? 3.0 : (aimAssist ? 8.0 : 4.5));
+        LivingEntity target = findTarget(mc, killAura ? (2.0 + killAuraLevel * 0.2) : (aimAssist ? 8.0 : 4.5));
         if (aimAssist && target != null) aimAt(self, target, aimAssistLevel);
         if (killAura && target != null && self.getAttackStrengthScale(0.0F) >= 0.9F) {
             mc.gameMode.attack(self, target);
@@ -133,7 +133,7 @@ public final class OreVisionCombat {
         else if (foodSlot >= 0) setUseKey(mc, foodSlot);
         else if (shield) { mc.options.keyUse.setDown(true); forcedUse = true; }
         else releaseUse(mc);
-        if (autoTotem && self.getOffhandItem().isEmpty() && ticks - lastTotemSwapTick > 20) equipTotem(mc);
+        if (autoTotem && self.getOffhandItem().isEmpty() && ticks - lastTotemSwapTick > Math.max(5, 25 - autoTotemLevel * 4)) equipTotem(mc);
     }
 
     private static void releaseUse(Minecraft mc) {
@@ -210,7 +210,7 @@ public final class OreVisionCombat {
         LivingEntity target = findTarget(mc, 8.0);
         if (target == null) return;
         GuiGraphics g = event.getGuiGraphics();
-        int x = 12, y = 92, w = 150, h = 42;
+        int x = 12, y = 92, w = 130 + targetHudLevel * 10, h = 38 + targetHudLevel * 2;
         OreVisionGlass.card(g, x, y, w, h, 0xE91B1D28, true);
         g.drawString(mc.font, target.getName(), x + 9, y + 7, 0xFFF3F1FF, false);
         g.drawString(mc.font, String.format(java.util.Locale.ROOT, "%.1f HP  •  %.1f m", target.getHealth(), mc.player.distanceTo(target)),
