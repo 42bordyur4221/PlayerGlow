@@ -344,10 +344,10 @@ public final class OreVisionAutoMiner {
             processed++;
             scanY++;
             if (scanY >= scanMaxY) {
-                scanY = Math.max(mc.level.getMinBuildHeight(), scanOrigin.getY() - VERTICAL_SCAN);
+                scanY = Math.max(mc.level.getMinBuildHeight(), scanOrigin.getY() - scanVertical);
                 scanZ++;
                 if (scanZ > scanMaxZ) {
-                    scanZ = scanOrigin.getZ() - range;
+                    scanZ = scanOrigin.getZ() - scanRadius;
                     scanX++;
                 }
             }
