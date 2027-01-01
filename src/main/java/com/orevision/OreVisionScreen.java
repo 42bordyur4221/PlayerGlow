@@ -69,6 +69,7 @@ public class OreVisionScreen extends Screen {
 
     private int categoryOf(OreVisionModule module) {
         return switch (module.category()) {
+            case COMBAT -> 0;
             case MOVEMENT -> 1;
             case PLAYER -> 2;
             case VISUALS, WORLD -> 3;
@@ -141,7 +142,8 @@ public class OreVisionScreen extends Screen {
             case "freecam" -> 7;
             case "flyhack" -> 8;
             case "auto_miner" -> 10;
-            case "sixth_sense" -> 11;\n            case "combat" -> 12;
+            case "sixth_sense" -> 11;
+            case "combat" -> 12;
             default -> 6;
         };
     }
@@ -434,7 +436,8 @@ public class OreVisionScreen extends Screen {
     private void openSettings(OreVisionModule module) {
         if (minecraft == null) return;
         switch (module.id()) {
-            case "combat" -> minecraft.setScreen(new OreVisionCombatScreen(this));\n            case "xray" -> minecraft.setScreen(new OreVisionOresScreen(this));
+            case "combat" -> minecraft.setScreen(new OreVisionCombatScreen(this));
+            case "xray" -> minecraft.setScreen(new OreVisionOresScreen(this));
             case "player_esp", "mob_esp" -> minecraft.setScreen(new OreVisionEspScreen(this));
             case "coordinates_hud", "armor_hud", "potion_hud" -> minecraft.setScreen(new OreVisionHudEditorScreen(this));
             default -> { }
