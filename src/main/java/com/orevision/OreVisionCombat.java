@@ -127,7 +127,7 @@ public final class OreVisionCombat {
         int foodSlot = autoEat && self.getFoodData().getFoodLevel() <= 12 + autoEatLevel ? findHotbarItem(self, Items.COOKED_BEEF) : -1;
         int healSlot = autoHeal && self.getHealth() <= self.getMaxHealth() * (0.30F + autoHealLevel * 0.06F)
             ? findHotbarItem(self, Items.GOLDEN_APPLE) : -1;
-        if (self.isUsingItem() && forcedUse) {
+        if (self.isUsingItem()) {
             // Keep holding use while the selected food or shield is being used.
         } else if (healSlot >= 0) setUseKey(mc, healSlot);
         else if (foodSlot >= 0) setUseKey(mc, foodSlot);
