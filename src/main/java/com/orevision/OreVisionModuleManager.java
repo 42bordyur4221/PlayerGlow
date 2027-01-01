@@ -15,7 +15,10 @@ public final class OreVisionModuleManager {
     public static synchronized void registerDefaults() {
         if (registered) return;
         MODULES.clear();
-        MODULES.add(new OreVisionModule("combat", "Combat", "Боевые ассистенты и индивидуальные уровни интенсивности",\n            OreVisionModule.Category.COMBAT, () -> OreVisionCombat.combatEnabled,\n            value -> { OreVisionCombat.combatEnabled = value; OreVisionCombat.save(); }, null));\n        MODULES.add(new OreVisionModule("fullbright", "FullBright", "Максимальная яркость мира и пещер",
+        MODULES.add(new OreVisionModule("combat", "Combat", "Боевые ассистенты и индивидуальные уровни интенсивности",
+            OreVisionModule.Category.COMBAT, () -> OreVisionCombat.combatEnabled,
+            value -> { OreVisionCombat.combatEnabled = value; OreVisionCombat.save(); }, null));
+        MODULES.add(new OreVisionModule("fullbright", "FullBright", "Максимальная яркость мира и пещер",
             OreVisionModule.Category.VISUALS, () -> OreVisionConfig.fullBrightEnabled,
             value -> OreVisionConfig.fullBrightEnabled = value, null));
         MODULES.add(new OreVisionModule("xray", "X-Ray", "Контуры выбранных руд сквозь блоки",
