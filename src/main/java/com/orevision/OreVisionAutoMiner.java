@@ -488,8 +488,23 @@ public final class OreVisionAutoMiner {
         }
 
         BlockPos obstruction = null;
-        if (!getBlockStateSafe(mc, feetBlock).isAir()) obstruction = feetBlock;
-        else if (!getBlockStateSafe(mc, headBlock).isAir()) obstruction = headBlock;
+        BlockState feetAheadState = getBlockStateSafe(mc, feetBlock);
+        BlockState headAheadState = getBlockStateSafe(mc, headBlock);
+        BlockState upperAheadState = getBlockStateSafe(mc, headBlock.above());
+
+        // A normal one-block obstacle is climbable in vanilla. Prefer jumping
+        // onto it instead of mining it away, provided there is enough headroom
+        // and a safe floor under the player's current position.
+        if (!feetAheadState.isAir() && safeToStand(feetAheadState)
+                && headAheadState.isAir() && upperAheadState.isAir()
+                && safeToStand(floorState)) {
+            stopBreaking(mc);
+            holdForwardAndJump(mc, direction);
+            return;
+        }
+
+        if (!feetAheadState.isAir()) obstruction = feetBlock;
+        else if (!headAheadState.isAir()) obstruction = headBlock;
 
         if (obstruction != null) {
             BlockState state = getBlockStateSafe(mc, obstruction);
@@ -514,6 +529,25 @@ public final class OreVisionAutoMiner {
             controlsForward = true;
         }
         mc.options.keyUp.setDown(true);
+    }
+
+    /** Holds vanilla forward+jump inputs while facing a verified safe one-block step. */
+    private static void holdForwardAndJump(Minecraft mc, Direction direction) {
+        float yaw = direction.toYRot();
+        mc.player.setYRot(yaw);
+        mc.player.setYHeadRot(yaw);
+        mc.player.setXRot(0.0F);
+        releaseStrafe(mc);
+        if (!controlsForward) {
+            wasForwardDown = mc.options.keyUp.isDown();
+            controlsForward = true;
+        }
+        mc.options.keyUp.setDown(true);
+        if (!controlsJump) {
+            wasJumpDown = mc.options.keyJump.isDown();
+            controlsJump = true;
+        }
+        mc.options.keyJump.setDown(true);
     }
 
     private static void releaseStrafe(Minecraft mc) {
@@ -669,16 +703,7 @@ public final class OreVisionAutoMiner {
             mc.player.setYRot(stairDirection.toYRot());
             mc.player.setYHeadRot(stairDirection.toYRot());
             mc.player.setXRot(0.0F);
-            if (!controlsForward) {
-                wasForwardDown = mc.options.keyUp.isDown();
-                controlsForward = true;
-            }
-            mc.options.keyUp.setDown(true);
-            if (!controlsJump) {
-                wasJumpDown = mc.options.keyJump.isDown();
-                controlsJump = true;
-            }
-            mc.options.keyJump.setDown(true);
+            holdForwardAndJump(mc, stairDirection);
             return;
         }
 
