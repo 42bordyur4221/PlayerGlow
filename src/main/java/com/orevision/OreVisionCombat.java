@@ -110,7 +110,7 @@ public final class OreVisionCombat {
             releaseUse(mc); return;
         }
         Player self = mc.player;
-        LivingEntity target = findTarget(mc, killAura ? (2.0 + killAuraLevel * 0.2) : (aimAssist ? 8.0 : 4.5));
+        LivingEntity target = findTarget(mc, killAura ? (killAuraLevel == 5 ? 4.5 : 2.0 + killAuraLevel * 0.2) : (aimAssist ? 8.0 : 4.5));
         if (aimAssist && target != null) aimAt(self, target, aimAssistLevel);
         if (killAura && target != null && self.getAttackStrengthScale(0.0F) >= 0.9F) {
             mc.gameMode.attack(self, target);
@@ -165,12 +165,15 @@ public final class OreVisionCombat {
 
     private static void equipTotem(Minecraft mc) {
         Player p = mc.player;
+        // Player inventory menu uses slot 45 for the offhand (40 is hotbar slot 4).
+        // Search main inventory and hotbar; skip armor, crafting and offhand slots.
         for (Slot slot : p.inventoryMenu.slots) {
-            if (slot.index == 40 || !slot.getItem().is(Items.TOTEM_OF_UNDYING)) continue;
+            int inventorySlot = slot.index;
+            if (inventorySlot < 9 || inventorySlot > 44 || !slot.getItem().is(Items.TOTEM_OF_UNDYING)) continue;
             int id = p.inventoryMenu.containerId;
-            mc.gameMode.handleInventoryMouseClick(id, slot.index, 0, ClickType.PICKUP, p);
-            mc.gameMode.handleInventoryMouseClick(id, 40, 0, ClickType.PICKUP, p);
-            mc.gameMode.handleInventoryMouseClick(id, slot.index, 0, ClickType.PICKUP, p);
+            mc.gameMode.handleInventoryMouseClick(id, inventorySlot, 0, ClickType.PICKUP, p);
+            mc.gameMode.handleInventoryMouseClick(id, 45, 0, ClickType.PICKUP, p);
+            mc.gameMode.handleInventoryMouseClick(id, inventorySlot, 0, ClickType.PICKUP, p);
             lastTotemSwapTick = ticks;
             return;
         }
@@ -204,9 +207,15 @@ public final class OreVisionCombat {
         double horizontal = Math.sqrt(dx * dx + dz * dz);
         float wantedYaw = (float)(Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
         float wantedPitch = (float)-Math.toDegrees(Math.atan2(dy, horizontal));
-        float factor = new float[]{0.0F, 0.10F, 0.18F, 0.30F, 0.48F, 0.70F}[Mth.clamp(level, 1, 5)];
-        self.setYRot(self.getYRot() + Mth.wrapDegrees(wantedYaw - self.getYRot()) * factor);
-        self.setXRot(Mth.clamp(self.getXRot() + Mth.wrapDegrees(wantedPitch - self.getXRot()) * factor, -90.0F, 90.0F));
+        // Lower response factors and per-tick angular caps make camera correction smoother.
+        int step = Mth.clamp(level, 1, 5);
+        float factor = new float[]{0.0F, 0.045F, 0.075F, 0.12F, 0.19F, 0.28F}[step];
+        float maxYawStep = new float[]{0.0F, 1.4F, 2.5F, 4.5F, 8.0F, 13.0F}[step];
+        float maxPitchStep = new float[]{0.0F, 1.0F, 1.8F, 3.2F, 5.5F, 9.0F}[step];
+        float yawDelta = Mth.wrapDegrees(wantedYaw - self.getYRot()) * factor;
+        float pitchDelta = Mth.wrapDegrees(wantedPitch - self.getXRot()) * factor;
+        self.setYRot(self.getYRot() + Mth.clamp(yawDelta, -maxYawStep, maxYawStep));
+        self.setXRot(Mth.clamp(self.getXRot() + Mth.clamp(pitchDelta, -maxPitchStep, maxPitchStep), -90.0F, 90.0F));
         self.setYHeadRot(self.getYRot());
     }
 
